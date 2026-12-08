@@ -1,0 +1,80 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "conformal-ets"
+dynamic = ["version"]
+description = "Fast, distribution-free conformal exponential smoothing replacers for AutoETS, SES, Holt, Holt-Winters, STLF, Theta, TBATS, and TSB."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Valery Manokhin", email = "val@valeriy.ai" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.22"]
+keywords = [
+    "conformal prediction",
+    "exponential smoothing",
+    "ets",
+    "autoets",
+    "time series",
+    "forecasting",
+    "probabilistic forecasting",
+    "prediction intervals",
+    "holt-winters",
+    "theta",
+    "tbats",
+    "uncertainty quantification",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+[project.optional-dependencies]
+fast = ["numba>=0.59"]
+bench = ["statsforecast>=1.7", "pandas>=2.0"]
+test = ["pytest>=7", "scikit-learn>=1.0"]
+
+[project.urls]
+Homepage = "https://github.com/valeman/conformal-ets"
+Source = "https://github.com/valeman/conformal-ets"
+Issues = "https://github.com/valeman/conformal-ets/issues"
+
+[tool.hatch.version]
+path = "src/conformal_ets/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/conformal_ets",
+    "tests",
+    "benchmarks",
+    "README.md",
+    "LICENSE",
+    "CITATION.cff",
+    "pyproject.toml",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/conformal_ets"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]

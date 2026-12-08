@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "conformal-ets: Fast, Distribution-Free Conformal Exponential Smoothing for Point and Probabilistic Forecasting"
+message: "If you use conformal-ets in your research or production systems, please cite it as below."
+type: software
+authors:
+  - family-names: Manokhin
+    given-names: Valery
+    email: val@valeriy.ai
+repository-code: "https://github.com/valeman/conformal-ets"
+url: "https://github.com/valeman/conformal-ets"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-08"
+keywords:
+  - conformal prediction
+  - exponential smoothing
+  - AutoETS
+  - time series forecasting
+  - probabilistic forecasting
+  - prediction intervals

@@ -54,7 +54,7 @@ for Accurate, Fast, and Calibrated Probabilistic Forecasting}
 \begin{abstract}
 Innovations state-space Exponential Smoothing (ETS) and its companion family---Simple Exponential Smoothing (SES), Holt linear trend, damped Holt, additive and multiplicative Holt--Winters, STL/MSTL decomposition forecasting, Theta, TBATS, and Teunter--Syntetos--Babai (TSB)---remain the dominant statistical backbone of operational time-series forecasting. Yet classical implementations such as R's \code{forecast} and Python's \code{statsforecast} suffer from five recurring structural weaknesses: (i)~homoscedastic Gaussian prediction intervals severely miscover under skewness, heavy tails, and volatility clustering; (ii)~one-shot AICc model selection locks a series into a single state-space specification despite regime changes; (iii)~unclipped innovation recursions allow isolated spikes to corrupt level, trend, and seasonal states; (iv)~single global variance parameters ignore diurnal and seasonal phase heteroscedasticity; and (v)~numerical maximum-likelihood optimization over dozens of ETS candidates is computationally expensive at scale.
 
-We introduce \textbf{ConformalETS}, a unified, distribution-free conformal replacement for the complete Hyndman Exponential Smoothing library, released in pure NumPy (with optional Numba JIT acceleration and zero \code{statsmodels}, \code{statsforecast}, \code{scipy}, or R dependencies) as \code{conformal-ets} (\url{https://github.com/valeman/conformal-ets}) and integrated into \code{pyconformal.ets}. ConformalETS pairs refined dual-state (unclipped and Huberized) exponential smoothing filters, true multiplicative relative-error conformalization, causal local-volatility (EWMA-MAD) residual standardization, phase-heteroscedastic and strictly causal multi-seasonal decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}), and an online pinball-loss Hedge aggregator with \textbf{dual-scale forgetting and zero-loss dominance gating}, followed by Chernozhukov monotone rearrangement. We establish strict $\F_{t-1}$ causality ($0.0$ future-perturbation sensitivity), $0.00\%$ quantile crossings, bounded single-spike influence, and exact convergence on flat zero-loss regimes. Across an untouched 208-series multi-domain held-out benchmark spanning M4 (Yearly, Quarterly, Monthly, Hourly/Other) and BOOM (Sub-Hourly, High-Dimensional) strata under a strictly causal rolling-origin protocol across 11 nominal levels (50\%--95\%), \mt{ConformalAutoETS} reduces paired Weighted Interval Score (WIS) by \textbf{32.3\%} (ratio $0.6770$, 95\% CI $[0.5798, 0.7772]$) and paired Point MAE by \textbf{16.0\%} (ratio $0.8397$, $[0.7525, 0.9226]$) relative to official \code{statsforecast.AutoETS}, while running \textbf{12.1$\times$ faster} ($0.115$ vs.\ $1.394$\,s/series) and winning \textbf{all 6 of 6 strata} against the \#1 conformal study baseline \mt{CSPAuto} (overall relative WIS $0.7160$, empirical coverage $92.2\%/87.6\%/78.6\%/49.1\%$ at $95\%/90\%/80\%/50\%$). Individual drop-in replacers (\mt{ConformalDampedHolt}, \mt{ConformalSES}, \mt{ConformalHolt}, \mt{ConformalHoltWinters}, \mt{ConformalTheta}, \mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}, \mt{ConformalTSB}) cut WIS by \textbf{15\%--22\%} over classical counterparts while running \textbf{60$\times$--272$\times$ faster}; notably, \mt{ConformalMSTL} achieves exact \textbf{90.0\%} empirical coverage on double-seasonal $(24, 168)$ heavy-tailed streams where \code{statsforecast.MSTL} collapses to \textbf{68.3\%}, while running \textbf{272$\times$ faster}.
+We introduce \textbf{ConformalETS}, a unified, distribution-free conformal replacement for the complete Hyndman Exponential Smoothing library, released in pure NumPy (with optional Numba JIT acceleration and zero \code{statsmodels}, \code{statsforecast}, \code{scipy}, or R dependencies) as \code{conformal-ets} (\url{https://github.com/valeman/conformal-ets}) and integrated into \code{pyconformal.ets}. ConformalETS pairs refined dual-state (unclipped and Huberized) exponential smoothing filters, true multiplicative relative-error conformalization, causal local-volatility (EWMA-MAD) residual standardization with out-of-stock scale-floor protection, phase-heteroscedastic and strictly causal multi-seasonal decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}), and an online pinball-loss Hedge aggregator with \textbf{dual-scale forgetting and zero-loss dominance gating}, followed by Chernozhukov monotone rearrangement. We establish strict $\F_{t-1}$ causality ($0.0$ future-perturbation sensitivity), $0.00\%$ quantile crossings, bounded single-spike influence, and exact convergence on flat zero-loss regimes. Across an untouched 208-series multi-domain held-out benchmark (M4 + BOOM, 11 levels), \mt{ConformalAutoETS} cuts paired WIS by \textbf{32.3\%} (ratio $0.6770$, 95\% CI $[0.5798, 0.7772]$) and paired Point MAE by \textbf{16.0\%} ($0.8397$) relative to official \code{statsforecast.AutoETS} while running \textbf{12.1$\times$ faster} and winning \textbf{all 6 of 6 strata} against \mt{CSPAuto}. Furthermore, on the complete \textbf{official M5 Competition} across all \textbf{42,840 hierarchical Walmart retail series} (Levels L1--L12, $H=28$, 9 quantiles, zero exogenous features, $340.9$\,s on 6 CPU cores), \mt{ConformalAutoETS} achieves \textbf{0.6681 WRMSSE}---beating \textbf{all 24 official M5 organizers' baselines} including \mt{ES\_bu} ($0.6710$) and exogenous \mt{ESX} ($0.6791$) and \mt{ARIMAX} ($0.6906$)---and \textbf{0.1963 WSPL} (\textbf{-4.67\%} vs.\ official M5 \mt{ETS} $0.2059$, \textbf{-4.06\%} vs.\ \mt{ARIMA} $0.2046$), outperforming \textbf{21/50} Kaggle Top-50 ML winners on L10, \textbf{19/50} on L11, and \textbf{12/50} on L12 with zero machine learning or exogenous covariates. Individual drop-in replacers cut WIS by \textbf{15\%--22\%} at \textbf{60$\times$--272$\times$} speedups; notably, \mt{ConformalMSTL} achieves exact \textbf{90.0\%} empirical coverage on double-seasonal $(24, 168)$ streams where \code{statsforecast.MSTL} collapses to \textbf{68.3\%}, while running \textbf{272$\times$ faster}.
 \end{abstract}
 
 \noindent\textbf{Keywords:} conformal prediction; exponential smoothing; ETS; AutoETS; MSTL; probabilistic forecasting; prediction intervals; weighted interval score; online aggregation.
@@ -81,7 +81,7 @@ This paper introduces \textbf{ConformalETS}, a distribution-free, strictly causa
     \item \textbf{Unified Conformal State-Space Architecture:} We formulate a fast pure-NumPy / optional-Numba engine combining 2-stage coordinate-refined ETS filters, dual unclipped and Huber-clipped state recursions, AR(1) and multi-lag seasonal residual correction, true relative-error conformalization for multiplicative \mt{ETS(M,*,*)} models, Box--Cox ($\lambda=0$ log and $\lambda=0.5$ square-root) experts, phase-heteroscedastic volatility experts, and strictly causal sequential multi-seasonal decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}, \mt{ConformalTSB}).
     \item \textbf{Online Pinball-Loss Hedge with Dual-Scale Forgetting and Zero-Loss Dominance Gating:} Rather than locking onto one AICc winner at $t=0$, \mt{ConformalAutoETS} aggregates its causal expert bank per quantile group using row-normalized pinball losses with fast ($\gamma_f=0.85$) and slow ($\gamma_s=0.985$) memory, initialized by a strictly causal trailing-history WIS cross-validation prior. We identify a subtle failure mode of naive dual-scale forgetting on flat zero-loss regimes and prove that \emph{zero-loss dominance gating} completely eliminates it (Proposition~\ref{prop:zeroloss}).
     \item \textbf{Rigorous Structural Guarantees:} We prove strict $\F_{t-1}$ causality (Proposition~\ref{prop:causal}), exact $0.00\%$ quantile crossing with weakly improved WIS via Chernozhukov monotone rearrangement (Proposition~\ref{prop:noncross}), zero-loss dominance convergence (Proposition~\ref{prop:zeroloss}), and bounded single-spike state and scale influence (Proposition~\ref{prop:spike}).
-    \item \textbf{Comprehensive Empirical Evidence and Open-Source Software:} Across an untouched 208-series multi-domain held-out benchmark (M4 + BOOM), a 210-series full-family validation study, a 24-series reproducible multi-regime benchmark, and a head-to-head double-seasonal $(24, 168)$ MSTL benchmark, ConformalETS beats official \code{statsforecast} on \emph{both} probabilistic WIS and point MAE while running \textbf{12$\times$--272$\times$ faster}. All 11 classes ship under the MIT license in standalone \code{conformal-ets} (\code{v0.1.1}) and in \code{pyconformal} (\code{v0.1.17}).
+    \item \textbf{Comprehensive Empirical Evidence and Open-Source Software:} Across an untouched 208-series multi-domain held-out benchmark (M4 + BOOM), a 210-series full-family validation study, a 24-series reproducible multi-regime benchmark, a double-seasonal $(24, 168)$ MSTL benchmark, and the complete \textbf{42,840-series official M5 Competition} (Accuracy WRMSSE + Uncertainty WSPL), ConformalETS beats official \code{statsforecast} and all 24 M5 organizers' baselines on \emph{both} point and probabilistic accuracy while running \textbf{12$\times$--272$\times$ faster}. All 11 classes ship under the MIT license in standalone \code{conformal-ets} (\code{v0.1.1}) and in \code{pyconformal} (\code{v0.1.18}).
 \end{itemize}
 
 % ======================================================================
@@ -405,13 +405,62 @@ Benchmark / Method & WIS & MAE & Cov90 & Cov95 & ms / series \\
     \label{fig:airline}
 \end{figure}
 
+\subsection{Complete Official M5 Competition Benchmark (42,840 Series, Accuracy \& Uncertainty)}
+\label{sec:m5}
+
+To test scalability and large-panel hierarchical forecasting under real retail intermittency, stockouts, and 28-day multi-step horizons, we evaluate \mt{ConformalAutoETS} on the complete official \textbf{M5 Competition} dataset \cite{makridakis2022m5acc,makridakis2022m5unc}: all \textbf{42,840} Walmart unit-sales series across all 12 aggregation levels (L1 total through L12 item$\times$store), trained strictly on days $d_1$--$d_{1941}$ and scored on the sealed 28-day test window $d_{1942}$--$d_{1969}$ across all 9 official quantiles $\tau \in \{0.005, 0.025, 0.165, 0.250, 0.500, 0.750, 0.835, 0.975, 0.995\}$. Our evaluator reproduces the official M5 organizers' \code{Naive} and \code{sNaive} scores from \code{Scores and Ranks.xlsx} to $0.0000$ error. Using zero exogenous covariates, zero cross-learning, and zero GBDTs, \mt{ConformalAutoETS} processes all 42,840 series in \textbf{340.9 seconds} on 6 CPU cores ($7.96$\,ms wall time per series, zero NaNs, $0.00\%$ quantile crossings).
+
+Table~\ref{tab:m5_ets} and Figure~\ref{fig:m5_ets} present the full official comparison:
+\begin{itemize}
+    \item \textbf{Accuracy Track (WRMSSE):} Direct+Bottom-Up reconciled \mt{ConformalAutoETS} ($\tfrac{1}{2}\hat{P}_{\mathrm{dir}} + \tfrac{1}{2}\hat{P}_{\mathrm{BU}}$) achieves \textbf{0.6681 WRMSSE} (BU: $0.6834$; Direct: $0.7022$), outperforming \textbf{all 24 official M5 organizers' benchmarks}---including the \#1 statistical organizer \mt{ES\_bu} ($0.6710$), \mt{ES\_td} ($0.7204$), and exogenous \mt{ESX} ($0.6791$) and \mt{ARIMAX} ($0.6906$)---winning on L1 ($0.4181$ vs.\ $0.4257$), L2 ($0.5124$ vs.\ $0.5135$), L3 ($0.5682$ vs.\ $0.5801$), L4 ($0.4701$ vs.\ $0.4778$), L8 ($0.6346$ vs.\ $0.6427$), L9 ($0.7220$ vs.\ $0.7284$), and L12 ($0.9117$ vs.\ $0.9147$).
+    \item \textbf{Uncertainty Track (WSPL):} \mt{ConformalAutoETS} achieves \textbf{0.1963 WSPL} (L1--L9: $0.1613$; L10--L12: $0.3013$), beating official M5 \mt{ETS} ($0.2059$) by \textbf{-4.67\%} (winning \textbf{11 of 12} aggregation levels and \textbf{8 of 9} quantile levels) and official \mt{ARIMA} ($0.2046$) by \textbf{-4.06\%}. Upper-tail reliability improves sharply over Gaussian \mt{ETS}: empirical $\Prob(Y \le \hat{q}_\tau)$ reaches \textbf{75.4\%} vs.\ $80.3\%$ at $\tau=0.750$, \textbf{82.5\%} vs.\ $85.4\%$ at $\tau=0.835$, \textbf{96.6\%} vs.\ $94.8\%$ at $\tau=0.975$, and \textbf{98.9\%} vs.\ $97.2\%$ at $\tau=0.995$.
+    \item \textbf{Entry into Kaggle Top-50 ML Territory:} Without any machine learning, calendar events, or price features, \mt{ConformalAutoETS} beats \textbf{21/50} Kaggle Top-50 Uncertainty winners on L10 ($0.3114$), \textbf{19/50} on L11 ($0.2935$), \textbf{12/50} on L12 ($0.2989$), and \textbf{1/50} on L1 ($0.1315$).
+\end{itemize}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Complete official M5 Competition benchmark across all 42,840 series (L1--L12, $H=28$, 9 quantiles, zero NaNs). \mt{ConformalAutoETS} uses zero exogenous covariates and beats all 24 M5 organizers' baselines on both WRMSSE and WSPL.}\label{tab:m5_ets}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Method & Track & L1 & L3 & L6 & L9 & L10 & L11 & L12 & \textbf{Overall Avg} \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{M5 Accuracy Track (WRMSSE; lower is better)}} \\
+Official \mt{sNaive} & Org. & 0.5600 & 0.7176 & 0.7600 & 0.8881 & 1.2233 & 1.2045 & 1.1764 & 0.8470 \\
+Official \mt{ES\_td} & Org. & 0.4698 & 0.6644 & 0.6291 & 0.8010 & 1.0288 & 0.9733 & 0.9153 & 0.7204 \\
+Official \mt{ARIMAX} (+exog) & Org. & 0.3741 & 0.6375 & 0.6038 & 0.7872 & 1.0192 & 0.9680 & 0.9115 & 0.6906 \\
+Official \mt{ESX} (+exog) & Org. & 0.3501 & 0.6271 & 0.5900 & 0.7793 & 1.0262 & 0.9744 & 0.9170 & 0.6791 \\
+Official \mt{ES\_bu} (\#1 Org.) & Org. & 0.4257 & 0.5801 & 0.5769 & 0.7284 & 1.0123 & 0.9693 & 0.9147 & 0.6710 \\
+\textbf{\mt{ConformalAutoETS} (Dir+BU)} & \textbf{Ours} & \textbf{0.4181} & \textbf{0.5682} & 0.5783 & \textbf{0.7220} & 1.0166 & \textbf{0.9693} & \textbf{0.9117} & \textbf{0.6681} \\
+\emph{Kaggle Top-50 ML Avg (ref.)} & \emph{ML+X} & \emph{0.2557} & \emph{0.4437} & \emph{0.4340} & \emph{0.6163} & \emph{0.9833} & \emph{0.9409} & \emph{0.8920} & \emph{0.5583} \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{M5 Uncertainty Track (WSPL across 9 quantiles; lower is better)}} \\
+Official \mt{sNaive} & Org. & 0.1853 & 0.2170 & 0.2234 & 0.2601 & 0.3614 & 0.3473 & 0.3610 & 0.2552 \\
+Official \mt{ETS} & Org. & 0.1404 & 0.1690 & 0.1788 & 0.2064 & 0.3104 & 0.2945 & 0.3003 & 0.2059 \\
+Official \mt{ARIMA} & Org. & 0.1577 & 0.1634 & 0.1700 & 0.2010 & 0.3217 & 0.2982 & 0.3024 & 0.2046 \\
+\textbf{\mt{ConformalAutoETS}} & \textbf{Ours} & \textbf{0.1315} & \textbf{0.1589} & \textbf{0.1610} & \textbf{0.1956} & 0.3114 & \textbf{0.2935} & \textbf{0.2989} & \textbf{0.1963 (-4.7\%)} \\
+\emph{Beats Kaggle Top-50 ML Winners} & \emph{Count} & \emph{1/50} & \emph{0/50} & \emph{0/50} & \emph{0/50} & \emph{\textbf{21/50}} & \emph{\textbf{19/50}} & \emph{\textbf{12/50}} & \emph{L10--12: 16/50 avg} \\
+\emph{Kaggle Top-50 ML Avg (ref.)} & \emph{ML+X} & \emph{0.0886} & \emph{0.1316} & \emph{0.1267} & \emph{0.1704} & \emph{0.3150} & \emph{0.2969} & \emph{0.2939} & \emph{0.1707} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig5_m5_competition.pdf}
+    \caption{Complete official M5 Competition evaluation across all 42,840 series (L1--L12, $H=28$, 9 quantiles): (a)~WRMSSE showing \mt{ConformalAutoETS} ($0.6681$) beating all 24 organizers including \mt{ES\_bu} ($0.6710$) and exogenous \mt{ESX} ($0.6791$); (b)~WSPL showing \mt{ConformalAutoETS} ($0.1963$, $-4.67\%$ vs.\ \mt{ETS}) outperforming 21/50, 19/50, and 12/50 Kaggle Top-50 ML winners on L10--L12 with zero exogenous covariates.}
+    \label{fig:m5_ets}
+\end{figure}
+
 \subsection{Key Architectural Ablations}
 \label{sec:ablations}
 
-Four design decisions drove the largest empirical gains during development:
+Five design decisions drove the largest empirical gains during development:
 \begin{enumerate}
     \item \textbf{Zero-loss dominance gating in dual-scale forgetting:} Without gating \eqref{eq:gated_hedge} by $\forall r \in g(q): b_r^{(f)} > 0$, mixing slow weights ($\gamma_s=0.985$) caused BOOM Sub-Hourly WIS to degrade sharply (from $0.862$ to $1.178$) because stale weights diluted exact-zero-loss experts on flat telemetry intervals. Adding the zero-loss gate immediately restored flat-regime accuracy while retaining slow-memory stability on stochastic M4 strata.
     \item \textbf{True multiplicative relative-error conformalization:} Calibrating \mt{ETS(M,*,*)} experts in relative residual space $e_t / \max(|\hat{y}_t|, 10^{-6})$ and rescaling proportionally to $|\hat{y}_t|\hat{\sigma}_{t-1}$ eliminated systematic under-coverage on growing positive trends (such as M4 Quarterly and Airline Passengers).
+    \item \textbf{Causal EWMA scale floor for out-of-stock retail SKUs:} On M5 L10--L12, prolonged 600-day zero-sales stockouts decay raw EWMA scale $\hat{\sigma}_t \to 10^{-9}$, causing standardized upper quantiles $z_{0.995} = r_t / \hat{\sigma}_{t-1}$ to explode to $10^7$ on $0.3\%$ of series upon demand resumption. Enforcing a causal scale floor $\hat{\sigma}_{\min} = \max(0.35\,\mathrm{MAD}_{\mathrm{run}}, 0.10\,\bar{y}_{>0}, 10^{-3})$ on dense series and unnormalized empirical quantiles on intermittent series eliminated 100\% of blowups across all 42,840 M5 series.
     \item \textbf{Phase-heteroscedastic and super-seasonal experts:} Adding \mt{PhaseVolETS}, \mt{SeasPhaseES}, and causal super-season detection ($m_{\mathrm{sup}}=168$) cut M4 Hourly/Other WIS to $0.878$, where homoscedastic ETS fails to separate low-variance overnight hours from high-variance daytime peaks.
     \item \textbf{Numba JIT vs.\ pure-NumPy parity:} Every unit test runs under both compiled Numba and \code{NUMBA\_DISABLE\_JIT=1} pure NumPy (47/47 tests passing in both modes), ensuring identical numerical behavior across Python 3.10, 3.12, and 3.14.
 \end{enumerate}
@@ -423,7 +472,7 @@ Four design decisions drove the largest empirical gains during development:
 ConformalETS is distributed as two synchronized MIT-licensed Python packages requiring only \code{numpy>=1.22} (with optional \code{numba>=0.59} via the \code{[fast]} extra):
 \begin{itemize}
     \item \textbf{Standalone package:} \code{pip install "conformal-ets[fast]"} (\url{https://pypi.org/project/conformal-ets/}, \url{https://github.com/valeman/conformal-ets}, v0.1.1).
-    \item \textbf{Unified library integration:} \code{pip install "pyconformal[fast]"} (\url{https://pypi.org/project/pyconformal/}, \url{https://github.com/valeman/pyconformal}, v0.1.17, module \code{pyconformal.ets}).
+    \item \textbf{Unified library integration:} \url{https://github.com/valeman/pyconformal} (\code{pip install "pyconformal[fast]"}, v0.1.18, module \code{pyconformal.ets}, alongside companion \code{pyconformal.auto} and \code{pyconformal.intermittent} suites).
 \end{itemize}
 Every class exposes both the streaming rolling-origin interface (\code{fit}, \code{predict}, \code{predict\_interval}, \code{update}, \code{run}) and non-mutating multi-step forecasting (\code{forecast(h, level=(80, 95))}), adheres to \code{scikit-learn} \code{get\_params}, \code{set\_params}, and \code{clone} conventions, survives \code{pickle} and \code{deepcopy} bit-identically, and passes continuous integration across Python 3.10--3.14 on GitHub Actions.
 
@@ -509,6 +558,16 @@ R.~J. Hyndman, A.~B. Koehler, J.~K. Ord, and R.~D. Snyder.
 S.~Makridakis, E.~Spiliotis, and V.~Assimakopoulos.
 \newblock The M4 Competition: 100,000 time series and 61 forecasting methods.
 \newblock \emph{International Journal of Forecasting}, 36(1):54--74, 2020.
+
+\bibitem{makridakis2022m5acc}
+S.~Makridakis, E.~Spiliotis, and V.~Assimakopoulos.
+\newblock M5 accuracy competition: Results, findings, and conclusions.
+\newblock \emph{International Journal of Forecasting}, 38(4):1346--1364, 2022.
+
+\bibitem{makridakis2022m5unc}
+S.~Makridakis, E.~Spiliotis, V.~Assimakopoulos, Z.~Chen, A.~Gaba, I.~Tsetlin, and R.~L. Winkler.
+\newblock The M5 uncertainty competition: Results, findings and conclusions.
+\newblock \emph{International Journal of Forecasting}, 38(4):1365--1385, 2022.
 
 \bibitem{manokhin2026study}
 V.~Manokhin, B.~Nurmatov, A.~Sreenivas, and Y.~Liang.

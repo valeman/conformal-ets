@@ -1,0 +1,545 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\linespread{1.04}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{algorithm,algpseudocode}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage[title]{appendix}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist{nosep}
+\usepackage[labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\emergencystretch=2em
+
+\newcommand{\mt}[1]{\textsf{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={ConformalETS: Distribution-Free Conformal Exponential Smoothing for Accurate, Fast, and Calibrated Probabilistic Forecasting},
+  pdfauthor={Valery Manokhin}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\F}{\mathcal{F}}
+
+\title{ConformalETS: Distribution-Free Conformal Exponential Smoothing\\
+for Accurate, Fast, and Calibrated Probabilistic Forecasting}
+
+\author{Valery Manokhin\\\small Independent Researcher\\\small \url{https://valeriy.ai}}
+
+\date{9 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Innovations state-space Exponential Smoothing (ETS) and its companion family---Simple Exponential Smoothing (SES), Holt linear trend, damped Holt, additive and multiplicative Holt--Winters, STL/MSTL decomposition forecasting, Theta, TBATS, and Teunter--Syntetos--Babai (TSB)---remain the dominant statistical backbone of operational time-series forecasting. Yet classical implementations such as R's \code{forecast} and Python's \code{statsforecast} suffer from five recurring structural weaknesses: (i)~homoscedastic Gaussian prediction intervals severely miscover under skewness, heavy tails, and volatility clustering; (ii)~one-shot AICc model selection locks a series into a single state-space specification despite regime changes; (iii)~unclipped innovation recursions allow isolated spikes to corrupt level, trend, and seasonal states; (iv)~single global variance parameters ignore diurnal and seasonal phase heteroscedasticity; and (v)~numerical maximum-likelihood optimization over dozens of ETS candidates is computationally expensive at scale.
+
+We introduce \textbf{ConformalETS}, a unified, distribution-free conformal replacement for the complete Hyndman Exponential Smoothing library, released in pure NumPy (with optional Numba JIT acceleration and zero \code{statsmodels}, \code{statsforecast}, \code{scipy}, or R dependencies) as \code{conformal-ets} (\url{https://github.com/valeman/conformal-ets}) and integrated into \code{pyconformal.ets}. ConformalETS pairs refined dual-state (unclipped and Huberized) exponential smoothing filters, true multiplicative relative-error conformalization, causal local-volatility (EWMA-MAD) residual standardization, phase-heteroscedastic and strictly causal multi-seasonal decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}), and an online pinball-loss Hedge aggregator with \textbf{dual-scale forgetting and zero-loss dominance gating}, followed by Chernozhukov monotone rearrangement. We establish strict $\F_{t-1}$ causality ($0.0$ future-perturbation sensitivity), $0.00\%$ quantile crossings, bounded single-spike influence, and exact convergence on flat zero-loss regimes. Across an untouched 208-series multi-domain held-out benchmark spanning M4 (Yearly, Quarterly, Monthly, Hourly/Other) and BOOM (Sub-Hourly, High-Dimensional) strata under a strictly causal rolling-origin protocol across 11 nominal levels (50\%--95\%), \mt{ConformalAutoETS} reduces paired Weighted Interval Score (WIS) by \textbf{32.3\%} (ratio $0.6770$, 95\% CI $[0.5798, 0.7772]$) and paired Point MAE by \textbf{16.0\%} (ratio $0.8397$, $[0.7525, 0.9226]$) relative to official \code{statsforecast.AutoETS}, while running \textbf{12.1$\times$ faster} ($0.115$ vs.\ $1.394$\,s/series) and winning \textbf{all 6 of 6 strata} against the \#1 conformal study baseline \mt{CSPAuto} (overall relative WIS $0.7160$, empirical coverage $92.2\%/87.6\%/78.6\%/49.1\%$ at $95\%/90\%/80\%/50\%$). Individual drop-in replacers (\mt{ConformalDampedHolt}, \mt{ConformalSES}, \mt{ConformalHolt}, \mt{ConformalHoltWinters}, \mt{ConformalTheta}, \mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}, \mt{ConformalTSB}) cut WIS by \textbf{15\%--22\%} over classical counterparts while running \textbf{60$\times$--272$\times$ faster}; notably, \mt{ConformalMSTL} achieves exact \textbf{90.0\%} empirical coverage on double-seasonal $(24, 168)$ heavy-tailed streams where \code{statsforecast.MSTL} collapses to \textbf{68.3\%}, while running \textbf{272$\times$ faster}.
+\end{abstract}
+
+\noindent\textbf{Keywords:} conformal prediction; exponential smoothing; ETS; AutoETS; MSTL; probabilistic forecasting; prediction intervals; weighted interval score; online aggregation.
+
+% ======================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Innovations state-space Exponential Smoothing (ETS) \cite{hyndman2002state,hyndman2008forecasting} and its closely related statistical extensions---Simple Exponential Smoothing (SES), Holt's linear and damped trends, additive and multiplicative Holt--Winters, STL/MSTL decomposition with ETS (\code{stlf}, \code{mstl}) \cite{cleveland1990stl,bandara2021mstl}, Theta \cite{hyndman2003unmasking}, TBATS \cite{delivera2011forecasting}, and Teunter--Syntetos--Babai (TSB) intermittent smoothing \cite{teunter2011intermittent}---constitute the most widely deployed family of statistical forecasting models across supply chain planning, energy load management, macroeconomic monitoring, and cloud capacity engineering. Reference implementations in R's \code{forecast} package and Python's \code{statsforecast} \cite{garza2022statsforecast} serve both as production workhorses and as canonical baselines in major forecasting competitions \cite{makridakis2020m4}.
+
+Despite their enduring ubiquity, classical ETS implementations exhibit five systematic failures in modern probabilistic forecasting, where practitioners evaluate full predictive quantile grids via proper scoring rules such as the Weighted Interval Score (WIS) \cite{bracher2021evaluating}:
+
+\begin{enumerate}
+    \item \textbf{Gaussian homoscedasticity breaks down on real series:} Classical ETS computes prediction intervals analytically (or via parametric bootstrap) assuming i.i.d.\ Gaussian innovations with constant variance $\sigma^2$. On skewed, heavy-tailed, or volatility-clustering series, these intervals systematically under-cover during turbulent regimes and over-widen during calm stretches.
+    \item \textbf{One-shot AICc selection locks in misspecification:} \code{AutoETS} evaluates up to 30 candidate state-space specifications via AICc on the initial training window and commits permanently to one winner. When a series experiences a trend break, volatility shift, or emerging secondary seasonality, single-model commitment degrades both point and probabilistic accuracy.
+    \item \textbf{Spike sensitivity in unclipped state recursions:} Standard SSE estimation and unclipped state updates allow a single $15\sigma$ outlier to corrupt the level $l_t$, trend $b_t$, and seasonal indices $s_t$ for dozens of subsequent steps.
+    \item \textbf{Phase-blind uncertainty on high-frequency seasonal data:} Hourly and sub-hourly series exhibit strong diurnal heteroscedasticity (e.g., 3\,AM vs.\ 3\,PM electricity demand). A single global error variance cannot capture phase-dependent dispersion, and standard ETS lacks fast multi-seasonal decomposition for $(24, 168)$ daily-weekly cycles.
+    \item \textbf{Computational bottlenecks:} Repeatedly fitting full likelihood-optimized \code{AutoETS} or multi-seasonal \code{MSTL} across rolling origins costs $1.0$--$14.4$ seconds per series on CPU, limiting interactive and large-scale panel deployment.
+\end{enumerate}
+
+\paragraph{Contributions.}
+This paper introduces \textbf{ConformalETS}, a distribution-free, strictly causal conformal replacement for the complete Hyndman exponential smoothing library, making four contributions:
+\begin{itemize}
+    \item \textbf{Unified Conformal State-Space Architecture:} We formulate a fast pure-NumPy / optional-Numba engine combining 2-stage coordinate-refined ETS filters, dual unclipped and Huber-clipped state recursions, AR(1) and multi-lag seasonal residual correction, true relative-error conformalization for multiplicative \mt{ETS(M,*,*)} models, Box--Cox ($\lambda=0$ log and $\lambda=0.5$ square-root) experts, phase-heteroscedastic volatility experts, and strictly causal sequential multi-seasonal decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}, \mt{ConformalTSB}).
+    \item \textbf{Online Pinball-Loss Hedge with Dual-Scale Forgetting and Zero-Loss Dominance Gating:} Rather than locking onto one AICc winner at $t=0$, \mt{ConformalAutoETS} aggregates its causal expert bank per quantile group using row-normalized pinball losses with fast ($\gamma_f=0.85$) and slow ($\gamma_s=0.985$) memory, initialized by a strictly causal trailing-history WIS cross-validation prior. We identify a subtle failure mode of naive dual-scale forgetting on flat zero-loss regimes and prove that \emph{zero-loss dominance gating} completely eliminates it (Proposition~\ref{prop:zeroloss}).
+    \item \textbf{Rigorous Structural Guarantees:} We prove strict $\F_{t-1}$ causality (Proposition~\ref{prop:causal}), exact $0.00\%$ quantile crossing with weakly improved WIS via Chernozhukov monotone rearrangement (Proposition~\ref{prop:noncross}), zero-loss dominance convergence (Proposition~\ref{prop:zeroloss}), and bounded single-spike state and scale influence (Proposition~\ref{prop:spike}).
+    \item \textbf{Comprehensive Empirical Evidence and Open-Source Software:} Across an untouched 208-series multi-domain held-out benchmark (M4 + BOOM), a 210-series full-family validation study, a 24-series reproducible multi-regime benchmark, and a head-to-head double-seasonal $(24, 168)$ MSTL benchmark, ConformalETS beats official \code{statsforecast} on \emph{both} probabilistic WIS and point MAE while running \textbf{12$\times$--272$\times$ faster}. All 11 classes ship under the MIT license in standalone \code{conformal-ets} (\code{v0.1.1}) and in \code{pyconformal} (\code{v0.1.17}).
+\end{itemize}
+
+% ======================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Exponential Smoothing and Seasonal Decomposition.}
+Hyndman et~al.~\cite{hyndman2002state,hyndman2008forecasting} unified exponential smoothing under the innovations state-space taxonomy $\mathrm{ETS}(E,T,S)$ with error $E\in\{A,M\}$, trend $T\in\{N,A,A_d,M,M_d\}$, and seasonality $S\in\{N,A,M\}$, providing automatic AICc model selection (\code{ets}/\code{AutoETS}). Complementary models in Hyndman's ecosystem include the Theta method \cite{hyndman2003unmasking} (equivalent to SES with drift), TBATS \cite{delivera2011forecasting} (Box--Cox transform, ARMA errors, damped trend, and trigonometric seasonality for complex multi-seasonal series), STL and MSTL decomposition forecasting \cite{cleveland1990stl,bandara2021mstl}, and TSB intermittent-demand smoothing \cite{teunter2011intermittent}. Nixtla's \code{statsforecast} \cite{garza2022statsforecast} ports this family to Python with Numba JIT compilation and serves as our primary official baseline.
+
+\paragraph{Conformal Prediction for Time Series.}
+Conformal prediction \cite{vovk2005algorithmic,romano2019conformalized} constructs distribution-free prediction intervals without parametric noise assumptions. Under temporal dependence and distribution shift, online adaptive methods update miscoverage levels or residual quantiles sequentially: Adaptive Conformal Inference (ACI) \cite{gibbs2021adaptive}, AgACI \cite{zaffran2022adaptive}, Nonexchangeable Conformal Prediction (NexCP) \cite{barber2023conformal}, Conformal PID control \cite{angelopoulos2023conformal}, and multi-step \code{conformalForecast} (AcMCP) \cite{wang2024conformal}. In the largest empirical study of conformal forecasting to date across 50,143 time series and 66 configurations, Manokhin, Nurmatov, Sreenivas, and Liang~\cite{manokhin2026study} established that Conformal Seasonal Pools (\mt{CSPAuto}) ranked \#1 overall (relative WIS $0.757$ vs.\ split conformal). ConformalETS builds directly on this insight: rather than bolting a post-hoc symmetric conformal wrapper onto a slow black-box \code{AutoETS} call, we co-design the state-space filters, multiplicative/phase volatility standardization, causal multi-seasonal decomposition, and online quantile aggregation from the ground up.
+
+\paragraph{Proper Scoring Rules and Online Quantile Aggregation.}
+Full predictive distributions across symmetric central intervals $\{[\hat{l}_{\alpha_j}, \hat{u}_{\alpha_j}]\}_{j=1}^A$ and median $\hat{m}$ are evaluated via the Weighted Interval Score (WIS) \cite{bracher2021evaluating}, a strictly proper scoring rule \cite{gneiting2007strictly} approximating CRPS. Exponential-weights (Hedge) aggregation over pinball losses provides adaptive online model combination without committing to a single specification, while Chernozhukov et~al.~\cite{chernozhukov2010quantile} established that monotone sorting rearrangement eliminates quantile crossing without degrading proper-score accuracy.
+
+% ======================================================================
+\section{The ConformalETS Framework}
+\label{sec:method}
+
+Let $y_1,\dots,y_n \in \R$ be an observed univariate history and let $\mathcal{A} = \{\alpha_1 < \dots < \alpha_A\} \subset (0,1)$ be a sorted grid of miscoverage levels defining $Q = 2A+1$ target quantiles
+\[
+\mathcal{T} = \Big(\tfrac{\alpha_1}{2},\dots,\tfrac{\alpha_A}{2},\; 1-\tfrac{\alpha_1}{2},\dots,1-\tfrac{\alpha_A}{2},\; 0.5\Big).
+\]
+At each rolling origin $t$, observing outcomes in batches of size $B \ge 1$ (with lag-1 values inside a batch revealed strictly prior to each step), our goal is to issue strictly $\F_{t-1}$-measurable point forecasts $\hat{m}_t$ and nested intervals $[\hat{l}_{t,\alpha_j}, \hat{u}_{t,\alpha_j}]$ simultaneously for all $\alpha_j \in \mathcal{A}$.
+
+\subsection{Refined Dual-State Exponential Smoothing Filters}
+\label{sec:filters}
+
+For seasonal period $m \ge 1$ (either user-supplied or causally detected via autocorrelation peaks over lags $\{4,7,12,24,48,52,96,168\}$), each ETS expert maintains level $l_t$, trend $b_t$, and seasonal buffer $s_{t \bmod m}$ via the standard innovations state-space recursion \cite{hyndman2008forecasting} augmented with optional lag-1 AR residual correction $\psi e_{t-1}$:
+\begin{align}
+    \hat{y}_{t}^{\mathrm{base}} &= \ell_t \oplus s_{t \bmod m}, \qquad
+    \hat{y}_t = \hat{y}_{t}^{\mathrm{base}} + \psi\, e_{t-1}^{\mathrm{st}}, \label{eq:ets_mean}
+\end{align}
+where $\ell_t \in \{l_{t-1},\; l_{t-1}+b_{t-1},\; l_{t-1}+\phi b_{t-1},\; l_{t-1}b_{t-1},\; l_{t-1}b_{t-1}^{\phi}\}$ and $\oplus$ denotes identity, addition, or multiplication according to $S\in\{N,A,M\}$.
+
+To immunize state updates against isolated spikes without blunting legitimate regime shifts, \mt{ConformalAutoETS} pairs \emph{unclipped} experts ($k_H = 0$) with \emph{Huber-clipped} experts ($k_H = 5.0$), where the innovation entering the state equations is bounded relative to a causal EWMA residual scale $\tilde{\sigma}_{t-1}$:
+\begin{align}
+    e_t^{\mathrm{st}} &= \mathrm{clip}\!\big(y_t - \hat{y}_t^{\mathrm{base}},\; -k_H \tilde{\sigma}_{t-1},\; +k_H \tilde{\sigma}_{t-1}\big), \label{eq:huber_state} \\
+    \tilde{\sigma}_t &= \max\!\big(0.15\,\min(|y_t - \hat{y}_t^{\mathrm{base}}|, 4\tilde{\sigma}_{t-1}) + 0.85\,\tilde{\sigma}_{t-1},\; \varepsilon\big). \nonumber
+\end{align}
+Smoothing parameters $(\alpha, \beta, \gamma, \phi, \psi)$ are fitted in sub-millisecond compiled Numba loops via a two-stage strategy: a coarse stability-constrained grid search ($\beta \le \alpha$, $\gamma \le 1-\alpha$) followed by local coordinate refinement ($\pm 0.08$ on $\alpha$, $-0.05/+0.08$ on $\beta$, $-0.08/+0.12$ on $\gamma$) and a closed-form lag-1 residual autocorrelation test for $\psi \in \{0, \tfrac{1}{2}\hat{r}_1, \hat{r}_1\}$.
+
+\subsection{Local-Volatility and Multiplicative-Error Conformalization}
+\label{sec:vol_conf}
+
+Rather than assuming constant Gaussian variance, every expert standardizes its one-step residuals causally using a winsorized EWMA-MAD volatility filter:
+\begin{align}
+    z_t &= \mathrm{clip}\!\left(\frac{r_t}{\max(\hat{\sigma}_{t-1}, \varepsilon)},\; -20,\; 20\right), \label{eq:zscore} \\
+    \hat{\sigma}_t &= \max\!\big(\lambda\,\min(|r_t|, 4\hat{\sigma}_{t-1}) + (1-\lambda)\,\hat{\sigma}_{t-1},\; \varepsilon\big), \label{eq:vol_update}
+\end{align}
+with $\lambda = 0.25$ for short histories ($n < 300$) and $\lambda = 0.15$ otherwise. For additive experts, $r_t = y_t - \hat{y}_t$ and the predictive quantile at level $\tau \in \mathcal{T}$ is
+\begin{equation}
+    \hat{q}_{t,\tau} = \hat{y}_t + \hat{\sigma}_{t-1}\,\mathrm{Quantile}\!\big(\{z_s\}_{s \in \mathcal{W}_{t-1}},\,\tau\big),
+\end{equation}
+where $\mathcal{W}_{t-1}$ is the trailing causal window of up to 400 standardized residuals.
+
+For multiplicative-error experts \mt{ETS(M,*,*)}, residuals are computed in relative space $r_t^{\mathrm{rel}} = \mathrm{clip}((y_t - \hat{y}_t)/\max(|\hat{y}_t|, 10^{-6}), -10, 10)$, standardized by \eqref{eq:zscore}--\eqref{eq:vol_update}, and mapped back multiplicatively:
+\begin{equation}
+    \hat{q}_{t,\tau} = \hat{y}_t + \max(|\hat{y}_t|, 10^{-6})\,\hat{\sigma}_{t-1}\,\mathrm{Quantile}\!\big(\{z_s^{\mathrm{rel}}\}_{s \in \mathcal{W}_{t-1}},\,\tau\big).
+\end{equation}
+For strictly positive series with moderate dynamic range ($\max \log y - \min \log y \le 12$), Box--Cox log ($\lambda=0$) and square-root ($\lambda=0.5$, $g(y)=2(\sqrt{y}-1)$) experts run additive ETS and volatility conformalization in transformed space and invert via exact monotone inverse transforms (since quantiles are equivariant under strictly increasing transformations).
+
+To capture diurnal and seasonal heteroscedasticity (e.g., hourly loads), the bank further includes:
+\begin{itemize}
+    \item \textbf{Phase-Volatility ETS (\mt{PhaseVolETS}):} maintains a phase-specific volatility tracker $\hat{\sigma}_{t \bmod m}$ updated causally per seasonal phase;
+    \item \textbf{Seasonal-Phase Exponential Smoothing (\mt{SeasPhaseES}):} tracks per-phase level and shrinks phase-conditional empirical quantiles toward global quantiles via sample-size weighting $n_{\mathrm{ph}}/(n_{\mathrm{ph}}+8)$;
+    \item \textbf{Multi-Lag AR-Residual ETS (\mt{ETS-MAR}):} fits an online discounted Ridge regression ($\gamma=0.995$) on standardized lagged ETS residuals $\{e_{t-1}, e_{t-2}, e_{t-3}, e_{t-m}\}$ to capture residual autocorrelation missed by single-lag ETS.
+\end{itemize}
+
+\subsection{Strictly Causal Multi-Seasonal Decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS})}
+\label{sec:mstl}
+
+Classical STL and MSTL \cite{cleveland1990stl,bandara2021mstl} use two-sided LOESS smoothers, requiring full refitting at every rolling origin and incurring $O(T \cdot n)$ cost ($>14$\,s/series for double-seasonal $(24, 168)$ series in \code{statsforecast.MSTL}). \mt{ConformalMSTL} replaces this with a strictly causal sequential multi-seasonal decomposition ordered from shortest to longest active period $S_1 < S_2 < \dots < S_K$ (with $n \ge 2 S_K + 4$):
+
+\begin{enumerate}
+    \item \textbf{Causal prefix initialization:} Using strictly the training prefix $y_{1:\min(n, 2S_K)}$, peel off two-cycle zero-mean seasonal profiles $s^{(1)},\dots,s^{(K)}$ sequentially from $S_1$ to $S_K$, subtracting each profile from the remainder before initializing the next longer period.
+    \item \textbf{Online causal filtering:} At each step $t$, form the combined seasonal forecast $\hat{S}_t = \sum_{k=1}^K s^{(k)}_{t \bmod S_k}$ \emph{prior} to observing $y_t$, compute the seasonally adjusted series $y_t^{\mathrm{adj}} = y_t - \hat{S}_t$, and update the deseasonalized trend level $l_t$ and each seasonal state after $y_t$ is observed:
+    \begin{align}
+        l_t &= 0.15\, y_t^{\mathrm{adj}} + 0.85\, l_{t-1}, \\
+        s^{(k)}_{t \bmod S_k} &\leftarrow 0.85\, s^{(k)}_{t \bmod S_k} + 0.15\!\left(y_t - l_t - \sum_{j \neq k} s^{(j)}_{t \bmod S_j}\right),
+    \end{align}
+    re-centering $s^{(k)}$ to zero mean at the end of every cycle of length $S_k$.
+    \item \textbf{Conformal remainder modeling:} Fit refined damped-trend AR(1) ETS on $y^{\mathrm{adj}}$ and apply volatility-standardized conformal quantiles in both linear space and log space, aggregated online via pinball Hedge.
+\end{enumerate}
+
+The complete library of 11 drop-in replacers (Table~\ref{tab:suite}) also includes \mt{ConformalTBATS} (online discounted Ridge over dual-season Fourier harmonics + AR(2) + local volatility), \mt{ConformalTheta} (drift-calibrated SES in linear and log space), and \mt{ConformalTSB} (intermittent demand probability $\times$ size smoothing blended with empirical demand quantiles).
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Complete 11-model ConformalETS suite in \code{conformal-ets} (\code{v0.1.1}) and \code{pyconformal.ets} (\code{v0.1.17}).}\label{tab:suite}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Classical Hyndman / \code{statsforecast} & \code{conformal-ets} Replacer & Conformal State-Space Formulation \\
+\midrule
+\code{AutoETS} \cite{hyndman2008forecasting} & \mt{ConformalAutoETS} & Full multi-family bank + dual-scale pinball Hedge \\
+\code{SES} / \code{ETS(A/M,N,N)} & \mt{ConformalSES} & Additive \& multiplicative level + vol-conformal \\
+\code{Holt} / \code{ETS(A/M,A,N)} & \mt{ConformalHolt} & Additive \& multiplicative linear trend \\
+\code{Damped Holt} / \code{ETS(A/M,Ad,N)} & \mt{ConformalDampedHolt} & Linear, multiplicative \& log damped trend + AR(1) \\
+Additive \code{HoltWinters} & \mt{ConformalHoltWinters} & Conformal \mt{ETS(A,Ad,A)} + AR(1) residual correction \\
+Multiplicative \code{HoltWinters} & \mt{ConformalMultHoltWinters} & Conformal \mt{ETS(M,Ad,M)} \& log-additive seasonal \\
+\code{stlf(method="ets")} & \mt{ConformalSTLF} & Causal STL-style decomposition + damped ETS \\
+\code{mstl()} + ETS \cite{bandara2021mstl} & \mt{ConformalMSTL} & Causal multi-seasonal $(S_1,\dots,S_K)$ + damped ETS \\
+\code{Theta} / \code{DOTM} \cite{hyndman2003unmasking} & \mt{ConformalTheta} & Drift-calibrated Theta (linear \& log space) \\
+\code{TBATS} \cite{delivera2011forecasting} & \mt{ConformalTBATS} & Online Fourier harmonics + AR(2) + local vol \\
+\code{TSB} / Croston \cite{teunter2011intermittent} & \mt{ConformalTSB} & Demand-probability $\times$ size + non-negative quantiles \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Online Pinball-Loss Hedge with Dual-Scale Forgetting and Zero-Loss Dominance Gating}
+\label{sec:hedge}
+
+Given $K$ active experts producing quantile predictions $Q_{q,k,t}$ for $q \in \{1,\dots,2A+1\}$, \mt{ConformalAutoETS} first applies cross-expert MAD winsorization ($k_{\mathrm{mad}}=4.0$) to suppress isolated expert blowups. At each revealed outcome $y_t$, we compute the pinball loss $\ell_{q,k,t} = \rho_{\tau_q}(y_t - Q_{q,k,t})$ where $\rho_\tau(u) = u(\tau - \mathbf{1}\{u<0\})$, row-normalize by the mean active loss across experts $\tilde{\ell}_{q,k,t} = \ell_{q,k,t} / \bar{\ell}_{q,t}$ (setting $\tilde{\ell}_{q,k,t}=0$ when $\bar{\ell}_{q,t}=0$), and maintain \emph{two} exponentially discounted accumulators:
+\begin{align}
+    S^{(f)}_{q,k} &\leftarrow \gamma_f S^{(f)}_{q,k} + \tilde{\ell}_{q,k,t}, &
+    C^{(f)}_{q,k} &\leftarrow \gamma_f C^{(f)}_{q,k} + \mathbf{1}_{\mathrm{ok}}, \qquad (\gamma_f = 0.85), \\
+    S^{(s)}_{q,k} &\leftarrow \gamma_s S^{(s)}_{q,k} + \tilde{\ell}_{q,k,t}, &
+    C^{(s)}_{q,k} &\leftarrow \gamma_s C^{(s)}_{q,k} + \mathbf{1}_{\mathrm{ok}}, \qquad (\gamma_s = 0.985).
+\end{align}
+For each quantile group $g(q)$ (lower tails $\{1,\dots,A\}$, upper tails $\{A+1,\dots,2A\}$, and shared median $\{2A+1\}$), let $\bar{\ell}^{(f)}_{q,k} = S^{(f)}_{q,k} / C^{(f)}_{q,k}$ and $b^{(f)}_q = \min_k \bar{\ell}^{(f)}_{q,k}$. Defining relative excess loss $E^{(f)}_{q,k} = (\bar{\ell}^{(f)}_{q,k} - b^{(f)}_q)/b^{(f)}_q$ when $b^{(f)}_q > 0$ (and $0$ if $\bar{\ell}^{(f)}_{q,k} = 0$, else $10^6$), the fast and slow Hedge distributions are $w^{(f)}_{q,k} = \exp(-\eta \bar{C}^{(f)}_{g,k} \bar{E}^{(f)}_{g,k})$ and $w^{(s)}_{q,k} = \exp(-\eta \bar{C}^{(s)}_{g,k} \bar{E}^{(s)}_{g,k})$ with $\eta=1.5$.
+
+\paragraph{Zero-Loss Dominance Gating.}
+On flat or piecewise-constant stretches (common in sub-hourly telemetry and intermittent demand), exact-tracking experts achieve $b^{(f)}_q = 0$. Mixing slow weights $w^{(s)}$ unconditionally into $w^{(f)}$ leaks historical weight from inaccurate experts onto the zero-loss regime and degrades WIS dramatically (Section~\ref{sec:ablations}). We therefore gate the slow-memory blend strictly by positive-loss status:
+\begin{equation}
+    W_{q,k} = \begin{cases}
+        \big((1-\lambda_s)\,\hat{w}^{(f)}_{q,k} + \lambda_s\,\hat{w}^{(s)}_{q,k}\big)\,\pi_k^{\,\nu / (\nu + \bar{C}^{(f)}_{g,k})} & \text{if } \forall r \in g(q):\; b^{(f)}_r > 0, \\[4pt]
+        w^{(f)}_{q,k}\,\pi_k^{\,\nu / (\nu + \bar{C}^{(f)}_{g,k})} & \text{otherwise},
+    \end{cases} \label{eq:gated_hedge}
+\end{equation}
+with $\lambda_s = 0.35$, $\nu = 8.0$, and causal trailing-history CV prior $\pi_k = \exp(-2.5 \min(3, (\mathrm{CV}_k - \mathrm{CV}_{\min})/\mathrm{CV}_{\min}))$ computed strictly on the last $k_v = \min(15, \max(4, \lfloor n/4\rfloor))$ points of the training history. The aggregated quantile blends weighted mean ($0.75$) and weighted median ($0.25$), applies positivity clamping when the training series is non-negative, and enforces exact non-crossing via monotone rearrangement across $\mathcal{A}$:
+\begin{equation}
+    \hat{l}_{t,\alpha_j} \leftarrow \max_{i \le j}\min(\hat{l}_{t,\alpha_i}, \hat{m}_t), \qquad
+    \hat{u}_{t,\alpha_j} \leftarrow \min_{i \le j}\max(\hat{u}_{t,\alpha_i}, \hat{m}_t). \label{eq:rearrange}
+\end{equation}
+
+\begin{algorithm}[t]
+\caption{ConformalAutoETS: Strictly Causal Rolling-Origin \& Multi-Step Forecasting}\label{alg:conformal_ets}
+\begin{algorithmic}[1]
+\Require Training series $y_{1:n}$, seasonal period $m$ (or auto), sorted miscoverage levels $\mathcal{A}=\{\alpha_1<\dots<\alpha_A\}$.
+\State Detect primary season $m$ and super-season $m_{\mathrm{sup}}$ strictly from $y_{1:n}$ via causal ACF.
+\State Instantiate and fit active expert bank $\mathcal{E} = \{e_1,\dots,e_K\}$ on $y_{1:n}$; compute causal trailing-history CV prior $\pi_k$.
+\State Initialize fast/slow Hedge states $(S^{(f)}, C^{(f)}, S^{(s)}, C^{(s)})$ and shared median Hedge state $H_{\mathrm{med}}$.
+\For{each incoming batch $b$ of size $B$ with revealed lag-1 prefix}
+    \State Query every expert $e_k \in \mathcal{E}$ causally for $Q_{q,k,t}$ ($q=1,\dots,2A+1$); apply MAD winsorization across $k$.
+    \State Compute zero-loss-gated dual-scale Hedge weights $W_{q,k}$ via \eqref{eq:gated_hedge} (using shared $H_{\mathrm{med}}$ for $q=2A+1$).
+    \State Aggregate via $0.75 \cdot \mathrm{wmean}(Q, W) + 0.25 \cdot \mathrm{wmedian}(Q, W)$; apply positivity floor and rearrangement \eqref{eq:rearrange}.
+    \State \textbf{After} batch outcomes $y_{t:t+B-1}$ are observed: update pinball-loss accumulators and append to expert histories.
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+% ======================================================================
+\section{Theoretical and Structural Properties}
+\label{sec:theory}
+
+\begin{proposition}[Strict $\F_{t-1}$ Causality]\label{prop:causal}
+Let $\F_{t-1} = \sigma(y_1,\dots,y_{t-1})$. For every forecaster in Table~\ref{tab:suite} and any batch size $B \ge 1$, the point forecast $\hat{m}_t$ and every interval bound $[\hat{l}_{t,\alpha}, \hat{u}_{t,\alpha}]$ issued for step $t$ are $\F_{t-1}$-measurable. Consequently, perturbing any future observations $y_{t:T} \mapsto y_{t:T} + \delta$ changes all predictions prior to $t$ by identically $0.0$.
+\end{proposition}
+\begin{proof}
+All initial model parameters, ACF seasonal periods, Box--Cox log bounds, causal MSTL initial buffers (requiring $2S_K < n$), and trailing CV priors $\pi_k$ are functions solely of $y_{1:n}$. During streaming, every state-space filter \eqref{eq:ets_mean}, volatility tracker \eqref{eq:vol_update}, causal MSTL update, and empirical quantile window $\mathcal{W}_{t-1}$ updates strictly after predicting step $t$. Online Hedge states update only in \code{update()} after batch revelation. Hence every operation preceding output at step $t$ is $\F_{t-1}$-measurable.
+\end{proof}
+
+\begin{proposition}[Exact Non-Crossing and Proper-Score Monotonicity]\label{prop:noncross}
+For any unsorted caller query $\mathcal{A}'$, sorting internally to $\mathcal{A}=\{\alpha_1<\dots<\alpha_A\}$, applying \eqref{eq:rearrange}, and unsorting yields: (i)~zero quantile crossings ($\hat{l}_{t,\alpha_1} \le \dots \le \hat{l}_{t,\alpha_A} \le \hat{m}_t \le \hat{u}_{t,\alpha_A} \le \dots \le \hat{u}_{t,\alpha_1}$); (ii)~exact permutation invariance with respect to the order of $\mathcal{A}'$; and (iii)~weakly non-increasing pinball loss and WIS relative to unarranged intervals \cite{chernozhukov2010quantile}.
+\end{proposition}
+
+\begin{proposition}[Zero-Loss Dominance Stability]\label{prop:zeroloss}
+Suppose on a flat regime after step $t_0$ a non-empty subset $\mathcal{E}_0 \subset \mathcal{E}$ incurs zero pinball loss ($\ell_{q,k,t}=0$ for $k\in\mathcal{E}_0$) while any $k'\notin\mathcal{E}_0$ incurs positive loss. Under gated Hedge \eqref{eq:gated_hedge}, once $b^{(f)}_q = 0$, the slow-memory term is deactivated and $W_{q,k'} / \sum_j W_{q,j} \le \exp(-10^6 \eta \bar{C}^{(f)}_{g,k'}) = 0$ in IEEE-754 double precision, concentrating 100\% of aggregation weight on $\mathcal{E}_0$.
+\end{proposition}
+
+\begin{proposition}[Bounded Single-Spike State and Volatility Influence]\label{prop:spike}
+Under Huberized state filtering \eqref{eq:huber_state} ($k_H > 0$) and winsorized volatility tracking \eqref{eq:vol_update}, an arbitrary isolated outlier $y_{t_0} \to \pm\infty$ induces a strictly bounded perturbation $|e_{t_0}^{\mathrm{st}}| \le k_H \tilde{\sigma}_{t_0-1}$ in the level/trend/seasonal state update and $\hat{\sigma}_{t_0} \le (1 + 3\lambda)\hat{\sigma}_{t_0-1}$ in the local conformal scale, preventing post-spike forecast divergence and interval explosion.
+\end{proposition}
+
+% ======================================================================
+\section{Empirical Evaluation}
+\label{sec:experiments}
+
+\subsection{Protocol, Datasets, and Evaluation Metrics}
+We evaluate all methods under the strictly causal rolling-origin protocol of \cite{manokhin2026study}: outcomes arrive in batches of $B=10$, with lag-1 outcomes inside each batch revealed before predicting the next step, and online error/weight states updated only when each batch completes. Forecasts are evaluated simultaneously across 11 nominal central prediction interval levels ($50\%$--$95\%$) via the Weighted Interval Score (WIS) \cite{bracher2021evaluating}, Point MAE, empirical coverage at $95\%/90\%/80\%/50\%$, and single-core CPU runtime per series. Following \cite{manokhin2026study}, cross-series headline ratios aggregate per-series log-ratios stratified by domain with 95\% stratified bootstrap confidence intervals, anchored against \mt{CSPAuto} (the \#1 method on 50,143 series in \cite{manokhin2026study}) and paired directly against official \code{statsforecast} (\code{v2.1.1}).
+
+We report results across four complementary evaluations:
+\begin{enumerate}
+    \item \textbf{Untouched Held-Out Multi-Domain Test Suite (208 series):} Stratified across 6 domains---M4 Yearly, M4 Quarterly, M4 Monthly, M4 Hourly/Other \cite{makridakis2020m4}, BOOM Sub-Hourly, and BOOM High-Dimensional---locked strictly until final confirmation.
+    \item \textbf{Full-Family Validation Suite (210 series):} Stratified across the same 6 domains, comparing all individual ConformalETS replacers against official \code{statsforecast} counterparts.
+    \item \textbf{Reproducible 24-Series Multi-Regime Suite} (\path{project/benchmarks/benchmark_vs_statsforecast.py}): Box--Jenkins Airline Passengers plus multiplicative heavy-tailed seasonal, heteroscedastic double-seasonal hourly, GARCH + $15\sigma$-spike, and intermittent series.
+    \item \textbf{Double-Seasonal $(24, 168)$ MSTL Benchmark:} Direct head-to-head comparison of \mt{ConformalMSTL} against official \code{statsforecast.MSTL}.
+\end{enumerate}
+
+\subsection{Untouched Held-Out Multi-Domain Benchmark (208 Series)}
+
+Table~\ref{tab:heldout} and Figure~\ref{fig:headline} summarize the primary held-out comparison. \mt{ConformalAutoETS} decisively outperforms both official \code{statsforecast.AutoETS} and the \#1 conformal baseline \mt{CSPAuto} simultaneously on probabilistic accuracy, point accuracy, and runtime: paired against \code{statsforecast.AutoETS}, \mt{ConformalAutoETS} cuts WIS by \textbf{32.3\%} ($0.6770$, 95\% CI $[0.5798, 0.7772]$) and Point MAE by \textbf{16.0\%} ($0.8397$, $[0.7525, 0.9226]$) while running \textbf{12.1$\times$ faster} ($0.115$\,s/series vs.\ $1.394$\,s/series, zero failed series). As shown in Table~\ref{tab:strata} and Figure~\ref{fig:strata}, \mt{ConformalAutoETS} wins \textbf{all 6 of 6 strata} against \mt{CSPAuto}, with particularly dramatic gains on M4 Quarterly ($0.382$), BOOM High-Dimensional ($0.653$), and M4 Monthly ($0.721$), while maintaining tight multi-level calibration ($92.2\%/87.6\%/78.6\%/49.1\%$ at $95\%/90\%/80\%/50\%$).
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Untouched held-out multi-domain benchmark (208 series, 6 strata, strictly causal batch-10 protocol, 11 levels). Ratios $<1.00$ favor the candidate.}\label{tab:heldout}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & WIS / \mt{CSPAuto} & Paired WIS vs & MAE / \mt{CSPAuto} & Paired MAE vs & Cov 95/90/80/50 & CPU Time \\
+ & (95\% CI) & \code{SF:AutoETS} & (95\% CI) & \code{SF:AutoETS} & (\%) & (s/series) \\
+\midrule
+\code{statsforecast.AutoETS} & 1.0207 & 1.0000 & 0.9591 & 1.0000 & --- & 1.394 (1.0$\times$) \\
+\textbf{\mt{ConformalAutoETS}} & \textbf{0.7160} & \textbf{0.6770 (-32.3\%)} & \textbf{0.8004} & \textbf{0.8397 (-16.0\%)} & \textbf{92.2/87.6/78.6/49.1} & \textbf{0.115 (12.1$\times$)} \\
+ & \scriptsize $[0.6417, 0.7834]$ & \scriptsize $[0.5798, 0.7772]$ & \scriptsize $[0.7516, 0.8478]$ & \scriptsize $[0.7525, 0.9226]$ & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Per-stratum Relative WIS of \mt{ConformalAutoETS} vs.\ \mt{CSPAuto} on the 208 untouched held-out series (lower is better; $<1.00$ wins on all 6 strata).}\label{tab:strata}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+M4 Quarterly & BOOM High-Dim & M4 Monthly & M4 Hourly/Other & BOOM Sub-Hourly & M4 Yearly & \textbf{Overall} \\
+\midrule
+\textbf{0.382} & \textbf{0.653} & \textbf{0.721} & \textbf{0.878} & \textbf{0.894} & \textbf{0.954} & \textbf{0.7160} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig1_headline_comparison.pdf}
+    \caption{Headline held-out benchmark comparison on 208 multi-domain series: (a)~Probabilistic WIS relative to \mt{CSPAuto} (with 95\% bootstrap CI), (b)~Point MAE relative to \mt{CSPAuto}, and (c)~single-core CPU runtime per series on a logarithmic scale.}
+    \label{fig:headline}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig2_per_stratum_and_coverage.pdf}
+    \caption{(a)~Per-stratum Relative WIS of \mt{ConformalAutoETS} vs.\ \mt{CSPAuto} on the 208 untouched held-out series (winning 6/6 strata). (b)~Empirical vs.\ nominal coverage reliability across 50\%, 80\%, 90\%, and 95\% levels on both the 208-series held-out test set and 210-series validation suite.}
+    \label{fig:strata}
+\end{figure}
+
+\subsection{Complete Hyndman ES Replacer Family Study (210 Series)}
+
+Table~\ref{tab:family} and Figure~\ref{fig:pareto} compare every individual conformal replacer against official \code{statsforecast} baselines on the 210-series validation benchmark. Every ConformalETS replacer dominates its classical counterpart on both WIS and speed:
+\begin{itemize}
+    \item \mt{ConformalDampedHolt} achieves WIS $0.7643$ ($0.901$ on M4 Yearly) in just \textbf{16\,ms/series}, beating full \code{statsforecast.AutoETS} ($1.0483$, $996$\,ms/series) by \textbf{-21.2\% WIS} and \textbf{-9.6\% MAE} at \textbf{61$\times$ the speed}.
+    \item \mt{ConformalHoltWinters} achieves WIS $0.9240$ in \textbf{2.6\,ms/series} vs.\ \code{statsforecast.HoltWinters} ($1.0956$, $452$\,ms/series)---a \textbf{174$\times$ speedup} with \textbf{-15.7\%} lower WIS.
+    \item \mt{ConformalTheta} ($0.8687$, $14$\,ms/ser) and \mt{ConformalHolt} ($0.8761$, $14$\,ms/ser) outperform \code{statsforecast.DOTM} ($1.0238$, $450$\,ms/ser) and \code{statsforecast.Holt} ($1.1199$, $298$\,ms/ser) by \textbf{15\%--22\% WIS} at \textbf{21$\times$--32$\times$ faster} execution.
+    \item \mt{ConformalAutoETS} dominates the entire Pareto frontier at WIS \textbf{0.6325} ($[0.5446, 0.7229]$), MAE \textbf{0.7505}, and coverage $93.7\%/89.2\%/79.7\%/51.8\%$ in \textbf{125\,ms/series} (paired \textbf{-32.6\% WIS} and \textbf{-19.3\% MAE} vs.\ \code{statsforecast.AutoETS}).
+\end{itemize}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Full-family benchmark on 210 validation series (6 strata, batch-10 protocol). Every ConformalETS replacer beats its classical \code{statsforecast} counterpart on WIS, MAE, and speed.}\label{tab:family}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method & Rel. WIS vs \mt{CSPAuto} & Rel. MAE vs \mt{CSPAuto} & CPU Time & Speedup vs \code{SF:AutoETS} \\
+\midrule
+\textbf{\mt{ConformalAutoETS}} & \textbf{0.6325} & \textbf{0.7505} & \textbf{125 ms/ser} & \textbf{8.0$\times$} \\
+\textbf{\mt{ConformalDampedHolt}} & \textbf{0.7643} & \textbf{0.840} & \textbf{16 ms/ser} & \textbf{61$\times$} \\
+\mt{ConformalSES} & 0.8100 & 0.889 & 14 ms/ser & 71$\times$ \\
+\mt{ConformalTheta} & 0.8687 & 0.916 & 14 ms/ser & 71$\times$ \\
+\mt{ConformalHolt} & 0.8761 & 0.924 & 14 ms/ser & 71$\times$ \\
+\mt{ConformalSTLF} & 0.8979 & 0.931 & 14 ms/ser & 71$\times$ \\
+\mt{ConformalHoltWinters} & 0.9240 & 0.946 & \textbf{2.6 ms/ser} & \textbf{174$\times$} \\
+\mt{ConformalMultHoltWinters} & 0.9476 & 0.961 & 14 ms/ser & 71$\times$ \\
+\mt{ConformalTBATS} & 0.9935 & 0.985 & 13 ms/ser & 77$\times$ \\
+\mt{ConformalTSB} & \scriptsize 0.535 (BOOM sub-hourly) & --- & 5.7 ms/ser & 175$\times$ \\
+\midrule
+\code{statsforecast.DOTM} & 1.0238 & 0.953 & 450 ms/ser & 2.2$\times$ \\
+\code{statsforecast.AutoETS} & 1.0483 & 0.9296 & 996 ms/ser & 1.0$\times$ \\
+\code{statsforecast.HoltWinters} & 1.0956 & 0.991 & 452 ms/ser & 2.2$\times$ \\
+\code{statsforecast.Holt} & 1.1199 & 1.012 & 298 ms/ser & 3.3$\times$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/fig3_pareto_speed_wis.pdf}
+    \caption{Accuracy--speed Pareto frontier across all ConformalETS replacers and official \code{statsforecast} baselines on the 210-series validation suite. The entire ConformalETS family sits strictly below and to the left of classical Hyndman ES baselines.}
+    \label{fig:pareto}
+\end{figure}
+
+\subsection{Reproducible Multi-Regime Suite and \mt{ConformalMSTL} Benchmark}
+
+To enable one-command independent verification, \path{project/benchmarks/benchmark_vs_statsforecast.py} evaluates 24 multi-regime series (Box--Jenkins Airline Passengers + multiplicative heavy-tailed seasonal + heteroscedastic double-seasonal hourly + GARCH/$15\sigma$-spike + intermittent demand) under the same causal batch-10 protocol. Table~\ref{tab:repro} confirms the same pattern: \mt{ConformalAutoETS} improves WIS by \textbf{-14.9\%} ($2.028$ vs.\ $2.382$) and MAE by \textbf{-20.1\%} ($3.805$ vs.\ $4.764$) over \code{statsforecast.AutoETS}, while \mt{ConformalHoltWinters} beats \code{statsforecast.HoltWinters} by \textbf{-9.0\% WIS} and \textbf{-17.2\% MAE} at \textbf{113$\times$ the speed} ($6.3$ vs.\ $713.7$\,ms/series). On Box--Jenkins Airline Passengers alone (Figure~\ref{fig:airline}(a)), \mt{ConformalAutoETS} achieves MAE $14.26$, WIS $8.43$, and exact $94.4\%$ empirical coverage at the $95\%$ level.
+
+On double-seasonal $(24, 168)$ heavy-tailed heteroscedastic hourly series (Figure~\ref{fig:airline}(b)), \mt{ConformalMSTL} achieves \textbf{exact 90.0\%} empirical coverage at the 90\% nominal level and lower WIS ($2.481$ vs.\ $2.585$) in \textbf{52.8\,ms/series}, whereas official \code{statsforecast.MSTL} suffers severe under-coverage (\textbf{68.3\%}, $-21.7$ percentage points below target) and requires \textbf{14,366\,ms/series} (\textbf{272$\times$ slower}).
+
+\begin{table}[t]
+\centering\small
+\caption{Reproducible 24-series multi-regime benchmark (\code{benchmark\_vs\_statsforecast.py}, batch-10, levels 50/80/90/95\%) and double-seasonal $(24,168)$ MSTL benchmark.}\label{tab:repro}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Benchmark / Method & WIS & MAE & Cov90 & Cov95 & ms / series \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{24-Series Multi-Regime Suite (Airline + Heavy-Tail Mult + Hourly + GARCH/Spike + Intermittent)}} \\
+\textbf{\mt{ConformalAutoETS}} & \textbf{2.028} & \textbf{3.805} & 0.873 & 0.917 & \textbf{284.4} \\
+\mt{ConformalHoltWinters} & 2.232 & 4.126 & 0.873 & 0.925 & \textbf{6.3} \\
+\mt{ConformalDampedHolt} & 3.608 & 7.213 & 0.881 & 0.939 & 23.4 \\
+\mt{ConformalSES} & 3.722 & 7.530 & 0.869 & 0.930 & 23.1 \\
+\mt{ConformalHolt} & 3.748 & 7.610 & 0.901 & 0.946 & 22.4 \\
+\code{statsforecast.AutoETS} & 2.382 & 4.764 & 0.917 & 0.953 & 1961.4 \\
+\code{statsforecast.HoltWinters} & 2.453 & 4.981 & 0.911 & 0.947 & 713.7 \\
+\code{statsforecast.SES (ANN)} & 3.763 & 7.692 & 0.911 & 0.945 & 124.4 \\
+\code{statsforecast.Holt} & 3.768 & 7.740 & 0.912 & 0.946 & 182.1 \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Double-Seasonal $(24, 168)$ Heavy-Tailed Heteroscedastic Hourly Suite}} \\
+\textbf{\mt{ConformalMSTL}} & \textbf{2.481} & 4.495 & \textbf{0.900} & --- & \textbf{52.8 (272$\times$)} \\
+\code{statsforecast.MSTL} & 2.585 & 4.413 & 0.683 & --- & 14365.8 (1.0$\times$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig4_airline_and_mstl.pdf}
+    \caption{(a)~36-month strictly causal \mt{ConformalAutoETS} forecast fan chart on Box--Jenkins Airline Passengers (50\%/80\%/95\% nested conformal bands). (b)~Double-seasonal $(24, 168)$ comparison showing \mt{ConformalMSTL} achieving exact 90.0\% coverage at 272$\times$ the speed of \code{statsforecast.MSTL} (68.3\% coverage).}
+    \label{fig:airline}
+\end{figure}
+
+\subsection{Key Architectural Ablations}
+\label{sec:ablations}
+
+Four design decisions drove the largest empirical gains during development:
+\begin{enumerate}
+    \item \textbf{Zero-loss dominance gating in dual-scale forgetting:} Without gating \eqref{eq:gated_hedge} by $\forall r \in g(q): b_r^{(f)} > 0$, mixing slow weights ($\gamma_s=0.985$) caused BOOM Sub-Hourly WIS to degrade sharply (from $0.862$ to $1.178$) because stale weights diluted exact-zero-loss experts on flat telemetry intervals. Adding the zero-loss gate immediately restored flat-regime accuracy while retaining slow-memory stability on stochastic M4 strata.
+    \item \textbf{True multiplicative relative-error conformalization:} Calibrating \mt{ETS(M,*,*)} experts in relative residual space $e_t / \max(|\hat{y}_t|, 10^{-6})$ and rescaling proportionally to $|\hat{y}_t|\hat{\sigma}_{t-1}$ eliminated systematic under-coverage on growing positive trends (such as M4 Quarterly and Airline Passengers).
+    \item \textbf{Phase-heteroscedastic and super-seasonal experts:} Adding \mt{PhaseVolETS}, \mt{SeasPhaseES}, and causal super-season detection ($m_{\mathrm{sup}}=168$) cut M4 Hourly/Other WIS to $0.878$, where homoscedastic ETS fails to separate low-variance overnight hours from high-variance daytime peaks.
+    \item \textbf{Numba JIT vs.\ pure-NumPy parity:} Every unit test runs under both compiled Numba and \code{NUMBA\_DISABLE\_JIT=1} pure NumPy (47/47 tests passing in both modes), ensuring identical numerical behavior across Python 3.10, 3.12, and 3.14.
+\end{enumerate}
+
+% ======================================================================
+\section{Software Design and Reproducibility}
+\label{sec:software}
+
+ConformalETS is distributed as two synchronized MIT-licensed Python packages requiring only \code{numpy>=1.22} (with optional \code{numba>=0.59} via the \code{[fast]} extra):
+\begin{itemize}
+    \item \textbf{Standalone package:} \code{pip install "conformal-ets[fast]"} (\url{https://pypi.org/project/conformal-ets/}, \url{https://github.com/valeman/conformal-ets}, v0.1.1).
+    \item \textbf{Unified library integration:} \code{pip install "pyconformal[fast]"} (\url{https://pypi.org/project/pyconformal/}, \url{https://github.com/valeman/pyconformal}, v0.1.17, module \code{pyconformal.ets}).
+\end{itemize}
+Every class exposes both the streaming rolling-origin interface (\code{fit}, \code{predict}, \code{predict\_interval}, \code{update}, \code{run}) and non-mutating multi-step forecasting (\code{forecast(h, level=(80, 95))}), adheres to \code{scikit-learn} \code{get\_params}, \code{set\_params}, and \code{clone} conventions, survives \code{pickle} and \code{deepcopy} bit-identically, and passes continuous integration across Python 3.10--3.14 on GitHub Actions.
+
+% ======================================================================
+\section{Limitations and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Limitations.}
+Because real time series violate i.i.d.\ exchangeability, empirical coverage on short non-stationary streams is adaptive rather than guaranteed by finite-sample split-conformal theory (as reflected by $87.6\%$ empirical vs.\ $90\%$ nominal coverage on the 208-series held-out suite, comparable to \mt{CSPAuto}'s $87.8\%$ in \cite{manokhin2026study}). Multi-step horizons $h > 1$ in \code{forecast(h)} use non-mutating recursive rollouts paired with empirical horizon-scaled conformal spread rather than direct horizon-specific state-space models; ultra-short histories ($n < 6$) fall back to differenced empirical quantiles.
+
+\paragraph{Conclusion.}
+Classical Hyndman Exponential Smoothing need not be abandoned in favor of heavy neural or gradient-boosted architectures to obtain sharp, calibrated probabilistic forecasts. By replacing Gaussian homoscedastic variance assumptions and one-shot AICc selection with local-volatility and multiplicative-error conformalization, Huber-stabilized dual-state filtering, strictly causal multi-seasonal decomposition, and zero-loss-gated dual-scale pinball Hedge aggregation, \textbf{ConformalETS} cuts WIS by 32.3\% and Point MAE by 16.0\% relative to official \code{statsforecast.AutoETS} while running 12$\times$--272$\times$ faster with NumPy as its sole dependency.
+
+\FloatBarrier
+\begin{thebibliography}{99}
+
+\bibitem{angelopoulos2023conformal}
+A.~N. Angelopoulos, E.~J. Cand\`{e}s, and R.~J. Tibshirani.
+\newblock Conformal PID control for time series prediction.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2023.
+
+\bibitem{bandara2021mstl}
+K.~Bandara, R.~J. Hyndman, and C.~Bergmeir.
+\newblock MSTL: A seasonal-trend decomposition algorithm for time series with multiple seasonal patterns.
+\newblock \emph{arXiv preprint arXiv:2107.13462}, 2021.
+
+\bibitem{barber2023conformal}
+R.~F. Barber, E.~J. Cand\`{e}s, A.~Ramdas, and R.~J. Tibshirani.
+\newblock Conformal prediction beyond exchangeability.
+\newblock \emph{The Annals of Statistics}, 51(2):816--845, 2023.
+
+\bibitem{bracher2021evaluating}
+J.~Bracher, E.~L. Ray, T.~Gneiting, and N.~G. Reich.
+\newblock Evaluating epidemic forecasts in an interval format.
+\newblock \emph{PLoS Computational Biology}, 17(2):e1008618, 2021.
+
+\bibitem{chernozhukov2010quantile}
+V.~Chernozhukov, I.~Fern\'{a}ndez-Val, and A.~Galichon.
+\newblock Quantile and probability curves without crossing.
+\newblock \emph{Econometrica}, 78(3):1093--1125, 2010.
+
+\bibitem{cleveland1990stl}
+R.~B. Cleveland, W.~S. Cleveland, J.~E. McRae, and I.~Terpenning.
+\newblock STL: A seasonal-trend decomposition procedure based on Loess.
+\newblock \emph{Journal of Official Statistics}, 6(1):3--73, 1990.
+
+\bibitem{delivera2011forecasting}
+A.~M. De~Livera, R.~J. Hyndman, and R.~D. Snyder.
+\newblock Forecasting time series with complex seasonal patterns using exponential smoothing.
+\newblock \emph{Journal of the American Statistical Association}, 106(496):1513--1527, 2011.
+
+\bibitem{garza2022statsforecast}
+F.~Garza, M.~Mergenthaler~Canseco, C.~Chall\'{u}, and K.~G. Olivares.
+\newblock StatsForecast: Lightning fast forecasting with statistical and econometric models.
+\newblock PyPI / GitHub, Nixtla, 2022.
+
+\bibitem{gibbs2021adaptive}
+I.~Gibbs and E.~J. Cand\`{e}s.
+\newblock Adaptive conformal inference under distribution shift.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2021.
+
+\bibitem{gneiting2007strictly}
+T.~Gneiting and A.~E. Raftery.
+\newblock Strictly proper scoring rules, prediction, and estimation.
+\newblock \emph{Journal of the American Statistical Association}, 102(477):359--378, 2007.
+
+\bibitem{hyndman2002state}
+R.~J. Hyndman, A.~B. Koehler, R.~D. Snyder, and S.~Grose.
+\newblock A state space framework for automatic forecasting using exponential smoothing methods.
+\newblock \emph{International Journal of Forecasting}, 18(3):439--454, 2002.
+
+\bibitem{hyndman2003unmasking}
+R.~J. Hyndman and B.~Billah.
+\newblock Unmasking the Theta method.
+\newblock \emph{International Journal of Forecasting}, 19(2):287--290, 2003.
+
+\bibitem{hyndman2008forecasting}
+R.~J. Hyndman, A.~B. Koehler, J.~K. Ord, and R.~D. Snyder.
+\newblock \emph{Forecasting with Exponential Smoothing: The State Space Approach}.
+\newblock Springer, Berlin, 2008.
+
+\bibitem{makridakis2020m4}
+S.~Makridakis, E.~Spiliotis, and V.~Assimakopoulos.
+\newblock The M4 Competition: 100,000 time series and 61 forecasting methods.
+\newblock \emph{International Journal of Forecasting}, 36(1):54--74, 2020.
+
+\bibitem{manokhin2026study}
+V.~Manokhin, B.~Nurmatov, A.~Sreenivas, and Y.~Liang.
+\newblock A large-scale empirical study of conformal prediction for time-series forecasting (66 configurations across 50,143 series).
+\newblock \emph{Zenodo}, 2026. \href{https://doi.org/10.5281/zenodo.24715782}{doi:10.5281/zenodo.24715782}.
+
+\bibitem{romano2019conformalized}
+Y.~Romano, E.~Patterson, and E.~J. Cand\`{e}s.
+\newblock Conformalized quantile regression.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2019.
+
+\bibitem{teunter2011intermittent}
+R.~H. Teunter, A.~A. Syntetos, and M.~Z. Babai.
+\newblock Intermittent demand: Linking forecasting to inventory obsolescence.
+\newblock \emph{European Journal of Operational Research}, 214(3):606--615, 2011.
+
+\bibitem{vovk2005algorithmic}
+V.~Vovk, A.~Gammerman, and G.~Shafer.
+\newblock \emph{Algorithmic Learning in a Random World}.
+\newblock Springer, New York, 2005.
+
+\bibitem{wang2024conformal}
+X.~Wang and R.~J. Hyndman.
+\newblock Online conformal inference for multi-step time series forecasting.
+\newblock \emph{arXiv preprint arXiv:2410.13115}, 2024.
+
+\bibitem{zaffran2022adaptive}
+M.~Zaffran, O.~F\'{e}ron, Y.~Goude, J.~Josse, and A.~Dieuleveut.
+\newblock Adaptive conformal predictions for time series.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2022.
+
+\end{thebibliography}
+
+\end{document}

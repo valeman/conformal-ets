@@ -53,24 +53,25 @@ Source = "https://github.com/valeman/conformal-ets"
 Issues = "https://github.com/valeman/conformal-ets/issues"
 
 [tool.hatch.version]
-path = "src/conformal_ets/__init__.py"
+path = "project/src/conformal_ets/__init__.py"
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "src/conformal_ets",
-    "tests",
-    "benchmarks",
+    "project/src/conformal_ets",
+    "project/tests",
+    "project/benchmarks",
+    "project/assets",
+    "project/CITATION.cff",
     "README.md",
     "LICENSE",
-    "CITATION.cff",
     "pyproject.toml",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/conformal_ets"]
+packages = ["project/src/conformal_ets"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["project/tests"]
 filterwarnings = ["error"]
 
 [tool.ruff]

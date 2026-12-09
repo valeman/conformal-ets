@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" role="img" aria-label="ConformalAutoETS vs statsforecast.AutoETS held-out benchmark summary">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="muted" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="slate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <style>
+      .t-title { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .t-sub   { font: 500 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #64748b; }
+      .t-panel { font: 700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #1e293b; }
+      .t-val   { font: 700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .t-val-b { font: 700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #1d4ed8; }
+      .t-lbl   { font: 500 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .t-badge { font: 700 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #ffffff; }
+      .grid    { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 3,3; }
+      .axis    { stroke: #cbd5e1; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="958" height="318" rx="14" fill="url(#bg)" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="24" y="30" class="t-title">Held-Out Multi-Domain Benchmark (208 Series, M4 + BOOM · Strictly Causal Rolling-Origin)</text>
+  <text x="24" y="48" class="t-sub">Lower is better on all three panels · 0 failed series · 0.0e+00 causality · 0.00% quantile crossings</text>
+
+  <!-- Panel 1: Probabilistic WIS -->
+  <g transform="translate(24, 70)">
+    <rect x="0" y="0" width="286" height="228" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="14" y="24" class="t-panel">Probabilistic WIS (vs CSPAuto)</text>
+    <rect x="192" y="10" width="80" height="20" rx="10" fill="#2563eb"/>
+    <text x="232" y="24" text-anchor="middle" class="t-badge">-32.3% paired</text>
+
+    <!-- Grid lines (0.0 to 1.2 -> y=184 down to y=54, scale 108.33 px/unit) -->
+    <line x1="16" y1="184" x2="270" y2="184" class="axis"/>
+    <line x1="16" y1="130" x2="270" y2="130" class="grid"/>
+    <line x1="16" y1="76"  x2="270" y2="76"  class="grid"/>
+
+    <!-- SF:AutoETS 1.021 -> h=110.6 -->
+    <rect x="34" y="73" width="56" height="111" rx="6" fill="url(#slate)"/>
+    <text x="62" y="66" text-anchor="middle" class="t-val">1.021</text>
+    <text x="62" y="201" text-anchor="middle" class="t-lbl">SF:AutoETS</text>
+    <text x="62" y="214" text-anchor="middle" class="t-lbl">(Hyndman)</text>
+
+    <!-- CSPAuto 1.000 -> h=108.3 -->
+    <rect x="115" y="76" width="56" height="108" rx="6" fill="url(#muted)"/>
+    <text x="143" y="69" text-anchor="middle" class="t-val">1.000</text>
+    <text x="143" y="201" text-anchor="middle" class="t-lbl">CSPAuto</text>
+    <text x="143" y="214" text-anchor="middle" class="t-lbl">(#1 study)</text>
+
+    <!-- ConformalAutoETS 0.716 -> h=77.6 -->
+    <rect x="196" y="106" width="56" height="78" rx="6" fill="url(#accent)"/>
+    <text x="224" y="99" text-anchor="middle" class="t-val-b">0.716</text>
+    <text x="224" y="201" text-anchor="middle" class="t-val-b" style="font-size:10.5px;">Conformal</text>
+    <text x="224" y="214" text-anchor="middle" class="t-val-b" style="font-size:10.5px;">AutoETS</text>
+  </g>
+
+  <!-- Panel 2: Point MAE -->
+  <g transform="translate(330, 70)">
+    <rect x="0" y="0" width="286" height="228" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="14" y="24" class="t-panel">Point MAE (vs CSPAuto)</text>
+    <rect x="192" y="10" width="80" height="20" rx="10" fill="#0d9488"/>
+    <text x="232" y="24" text-anchor="middle" class="t-badge">-16.0% paired</text>
+
+    <line x1="16" y1="184" x2="270" y2="184" class="axis"/>
+    <line x1="16" y1="130" x2="270" y2="130" class="grid"/>
+    <line x1="16" y1="76"  x2="270" y2="76"  class="grid"/>
+
+    <!-- CSPAuto 1.000 -> h=108 -->
+    <rect x="34" y="76" width="56" height="108" rx="6" fill="url(#muted)"/>
+    <text x="62" y="69" text-anchor="middle" class="t-val">1.000</text>
+    <text x="62" y="201" text-anchor="middle" class="t-lbl">CSPAuto</text>
+    <text x="62" y="214" text-anchor="middle" class="t-lbl">(baseline)</text>
+
+    <!-- SF:AutoETS 0.959 -> h=104 -->
+    <rect x="115" y="80" width="56" height="104" rx="6" fill="url(#slate)"/>
+    <text x="143" y="73" text-anchor="middle" class="t-val">0.959</text>
+    <text x="143" y="201" text-anchor="middle" class="t-lbl">SF:AutoETS</text>
+    <text x="143" y="214" text-anchor="middle" class="t-lbl">(Hyndman)</text>
+
+    <!-- ConformalAutoETS 0.800 -> h=87 -->
+    <rect x="196" y="97" width="56" height="87" rx="6" fill="url(#teal)"/>
+    <text x="224" y="90" text-anchor="middle" class="t-val" style="fill:#0f766e;">0.800</text>
+    <text x="224" y="201" text-anchor="middle" class="t-val" style="font-size:10.5px;fill:#0f766e;">Conformal</text>
+    <text x="224" y="214" text-anchor="middle" class="t-val" style="font-size:10.5px;fill:#0f766e;">AutoETS</text>
+  </g>
+
+  <!-- Panel 3: CPU Speed (ms/series, log10 scale) -->
+  <g transform="translate(636, 70)">
+    <rect x="0" y="0" width="300" height="228" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="14" y="24" class="t-panel">CPU Runtime (ms / series, log)</text>
+    <rect x="206" y="10" width="82" height="20" rx="10" fill="#7c3aed"/>
+    <text x="247" y="24" text-anchor="middle" class="t-badge">12x-174x fast</text>
+
+    <line x1="16" y1="184" x2="284" y2="184" class="axis"/>
+    <line x1="16" y1="130" x2="284" y2="130" class="grid"/>
+    <line x1="16" y1="76"  x2="284" y2="76"  class="grid"/>
+
+    <!-- log10(1394)=3.144 -> h=116; log10(115)=2.061 -> h=76; log10(16)=1.204 -> h=44; log10(2.6)=0.415 -> h=16 -->
+    <rect x="26"  y="68"  width="50" height="116" rx="6" fill="url(#slate)"/>
+    <text x="51"  y="61"  text-anchor="middle" class="t-val">1394ms</text>
+    <text x="51"  y="201" text-anchor="middle" class="t-lbl">SF:Auto</text>
+    <text x="51"  y="214" text-anchor="middle" class="t-lbl">ETS (1x)</text>
+
+    <rect x="92"  y="108" width="50" height="76" rx="6" fill="url(#accent)"/>
+    <text x="117" y="101" text-anchor="middle" class="t-val-b">115ms</text>
+    <text x="117" y="201" text-anchor="middle" class="t-val-b" style="font-size:10px;">AutoETS</text>
+    <text x="117" y="214" text-anchor="middle" class="t-val-b" style="font-size:10px;">(12.1x)</text>
+
+    <rect x="158" y="140" width="50" height="44" rx="6" fill="url(#teal)"/>
+    <text x="183" y="133" text-anchor="middle" class="t-val" style="fill:#0f766e;">16ms</text>
+    <text x="183" y="201" text-anchor="middle" class="t-lbl">Damped</text>
+    <text x="183" y="214" text-anchor="middle" class="t-lbl">Holt (61x)</text>
+
+    <rect x="224" y="168" width="50" height="16" rx="5" fill="#7c3aed"/>
+    <text x="249" y="161" text-anchor="middle" class="t-val" style="fill:#6d28d9;">2.6ms</text>
+    <text x="249" y="201" text-anchor="middle" class="t-lbl">HoltWint</text>
+    <text x="249" y="214" text-anchor="middle" class="t-lbl">(174x)</text>
+  </g>
+</svg>

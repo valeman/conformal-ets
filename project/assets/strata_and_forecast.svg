@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340" role="img" aria-label="Per-stratum WIS wins and live Airline Passengers conformal forecast fan chart">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <style>
+      .t-title { font: 700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .t-sub   { font: 500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #64748b; }
+      .t-val   { font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .t-lbl   { font: 500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #334155; }
+      .t-tick  { font: 500 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #64748b; }
+      .t-badge { font: 700 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #ffffff; }
+      .grid    { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 3,3; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="338" rx="14" fill="url(#bg2)" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Left Panel: Per-Stratum Wins -->
+  <g transform="translate(20, 20)">
+    <rect x="0" y="0" width="440" height="300" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="16" y="26" class="t-title">Held-Out Relative WIS Across All 6 Strata</text>
+    <rect x="332" y="11" width="94" height="20" rx="10" fill="#16a34a"/>
+    <text x="379" y="25" text-anchor="middle" class="t-badge">Wins 6 / 6</text>
+    <text x="16" y="42" class="t-sub">ConformalAutoETS vs CSPAuto (&lt; 1.00 wins; overall 0.7160)</text>
+
+    <!-- Baseline 1.00 vertical dashed line -->
+    <line x1="358.4" y1="50" x2="358.4" y2="246" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="358.4" y="262" text-anchor="middle" class="t-tick" style="fill:#dc2626;font-weight:700;">1.00 baseline</text>
+    <line x1="122" y1="246" x2="382" y2="246" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="122" y="262" text-anchor="middle" class="t-tick">0.0</text>
+    <text x="240.2" y="262" text-anchor="middle" class="t-tick">0.5</text>
+
+    <text x="112" y="69" text-anchor="end" class="t-lbl">M4 Quarterly</text><rect x="122" y="54" width="90.3" height="20" rx="5" fill="#2563eb" opacity="0.9"/><text x="219.3" y="68" class="t-val">0.382</text><text x="112" y="100" text-anchor="end" class="t-lbl">BOOM High-Dim</text><rect x="122" y="85" width="154.3" height="20" rx="5" fill="#2563eb" opacity="0.9"/><text x="283.3" y="99" class="t-val">0.653</text><text x="112" y="131" text-anchor="end" class="t-lbl">M4 Monthly</text><rect x="122" y="116" width="170.4" height="20" rx="5" fill="#0d9488" opacity="0.9"/><text x="299.4" y="130" class="t-val">0.721</text><text x="112" y="162" text-anchor="end" class="t-lbl">M4 Hourly/Other</text><rect x="122" y="147" width="207.5" height="20" rx="5" fill="#0d9488" opacity="0.9"/><text x="336.5" y="161" class="t-val">0.878</text><text x="112" y="193" text-anchor="end" class="t-lbl">BOOM Sub-Hourly</text><rect x="122" y="178" width="211.3" height="20" rx="5" fill="#0d9488" opacity="0.9"/><text x="340.3" y="192" class="t-val">0.894</text><text x="112" y="224" text-anchor="end" class="t-lbl">M4 Yearly</text><rect x="122" y="209" width="225.5" height="20" rx="5" fill="#3b82f6" opacity="0.9"/><text x="354.5" y="223" class="t-val">0.954</text>
+
+    <text x="16" y="286" class="t-sub">Coverage (208 series): 95% -> 92.2% · 90% -> 87.6% · 80% -> 78.6% · 50% -> 49.1%</text>
+  </g>
+
+  <!-- Right Panel: Live Airline Passengers Fan Chart -->
+  <g transform="translate(476, 20)">
+    <rect x="0" y="0" width="464" height="300" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="16" y="26" class="t-title">ConformalAutoETS on Airline Passengers</text>
+    <text x="16" y="42" class="t-sub">36-month strictly causal rollout · MAE 14.3 · WIS 8.4 · Cov95 94%</text>
+
+    <!-- Horizontal gridlines -->
+    <line x1="42" y1="218.6" x2="446" y2="218.6" class="grid"/>
+    <line x1="42" y1="163.4" x2="446" y2="163.4" class="grid"/>
+    <line x1="42" y1="108.2" x2="446" y2="108.2" class="grid"/>
+    <line x1="42" y1="53.0" x2="446" y2="53.0" class="grid"/>
+    <text x="36" y="221.6" text-anchor="end" class="t-tick">200</text>
+    <text x="36" y="166.4" text-anchor="end" class="t-tick">350</text>
+    <text x="36" y="111.2" text-anchor="end" class="t-tick">500</text>
+    <text x="36" y="56.0" text-anchor="end" class="t-tick">650</text>
+
+    <!-- Train/Test split divider -->
+    <line x1="244.0" y1="42" x2="244.0" y2="226" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"/>
+    <text x="144.4" y="56" text-anchor="middle" class="t-tick">History (1955-1957)</text>
+    <text x="349.3" y="56" text-anchor="middle" class="t-tick" style="fill:#1d4ed8;font-weight:700;">Causal Forecast (1958-1960)</text>
+
+    <!-- Nested Conformal Bands (95%, 80%, 50%) -->
+    <polygon points="246.8,153.0 252.5,159.1 258.2,141.6 263.9,148.6 269.6,152.1 275.3,125.8 281.0,100.8 286.7,92.8 292.4,102.1 298.1,133.4 303.7,155.4 309.4,145.3 315.1,154.0 320.8,153.2 326.5,134.7 332.2,134.0 337.9,125.4 343.6,98.2 349.3,81.7 355.0,71.4 360.6,109.5 366.3,128.5 372.0,152.7 377.7,137.4 383.4,119.5 389.1,128.1 394.8,107.3 400.5,115.6 406.2,83.1 411.9,71.6 417.5,48.2 423.2,42.0 428.9,80.0 434.6,108.3 440.3,122.8 446.0,110.2 446.0,141.4 440.3,148.8 434.6,135.4 428.9,120.7 423.2,88.5 417.5,95.0 411.9,113.5 406.2,140.1 400.5,148.0 394.8,127.7 389.1,149.7 383.4,141.9 377.7,146.9 372.0,165.5 366.3,148.0 360.6,131.5 355.0,111.1 349.3,114.0 343.6,128.3 337.9,151.3 332.2,153.4 326.5,152.2 320.8,173.7 315.1,172.8 309.4,174.0 303.7,188.7 298.1,174.7 292.4,139.3 286.7,124.3 281.0,126.3 275.3,151.4 269.6,170.8 263.9,170.1 258.2,162.5 252.5,176.8 246.8,172.9" fill="#2563eb" fill-opacity="0.14"/>
+    <polygon points="246.8,156.4 252.5,159.1 258.2,146.1 263.9,153.3 269.6,156.3 275.3,131.2 281.0,105.9 286.7,98.1 292.4,107.7 298.1,139.6 303.7,159.8 309.4,149.7 315.1,157.1 320.8,159.5 326.5,140.3 332.2,140.2 337.9,131.1 343.6,103.2 349.3,87.8 355.0,77.8 360.6,114.7 366.3,133.0 372.0,156.8 377.7,142.0 383.4,125.3 389.1,134.2 394.8,113.7 400.5,125.7 406.2,96.5 411.9,79.8 417.5,56.8 423.2,48.5 428.9,88.8 434.6,115.6 440.3,129.8 446.0,118.1 446.0,137.8 440.3,146.3 434.6,132.3 428.9,116.6 423.2,82.1 417.5,91.1 411.9,111.2 406.2,134.8 400.5,146.4 394.8,127.7 389.1,148.8 383.4,140.9 377.7,146.0 372.0,164.5 366.3,146.6 360.6,129.6 355.0,109.3 349.3,112.9 343.6,126.9 337.9,150.4 332.2,152.3 326.5,151.0 320.8,172.3 315.1,171.3 309.4,171.7 303.7,186.1 298.1,171.6 292.4,137.3 286.7,120.0 281.0,124.5 275.3,149.8 269.6,169.0 263.9,167.6 258.2,160.4 252.5,174.9 246.8,170.9" fill="#2563eb" fill-opacity="0.22"/>
+    <polygon points="246.8,159.9 252.5,161.5 258.2,150.6 263.9,158.0 269.6,158.8 275.3,137.3 281.0,114.7 286.7,108.0 292.4,118.1 298.1,150.6 303.7,167.5 309.4,157.4 315.1,159.9 320.8,160.7 326.5,145.2 332.2,145.4 337.9,135.9 343.6,107.4 349.3,92.4 355.0,82.7 360.6,118.8 366.3,136.4 372.0,159.9 377.7,145.4 383.4,129.1 389.1,138.3 394.8,118.0 400.5,132.3 406.2,105.5 411.9,87.2 417.5,67.3 423.2,55.3 428.9,95.6 434.6,121.2 440.3,135.1 446.0,123.9 446.0,134.0 440.3,142.6 434.6,127.7 428.9,109.1 423.2,75.7 417.5,84.6 411.9,105.9 406.2,129.5 400.5,143.2 394.8,124.8 389.1,147.0 383.4,138.9 377.7,145.5 372.0,162.0 366.3,143.4 360.6,125.1 355.0,104.9 349.3,110.2 343.6,124.0 337.9,148.6 332.2,150.2 326.5,149.5 320.8,169.4 315.1,168.1 309.4,168.3 303.7,182.4 298.1,167.4 292.4,133.8 286.7,117.9 281.0,121.5 275.3,145.2 269.6,166.9 263.9,165.1 258.2,157.7 252.5,172.8 246.8,168.4" fill="#2563eb" fill-opacity="0.34"/>
+
+    <!-- History line -->
+    <polyline points="42.0,203.2 47.7,206.5 53.4,194.0 59.1,193.2 64.8,192.9 70.5,176.3 76.1,158.3 81.8,164.5 87.5,177.4 93.2,191.4 98.9,205.0 104.6,189.9 110.3,187.7 116.0,190.3 121.7,175.6 127.4,177.1 133.0,175.2 138.7,154.6 144.4,140.3 150.1,143.2 155.8,161.6 161.5,179.6 167.2,192.5 172.9,179.6 178.6,176.3 184.3,181.5 189.9,161.2 195.6,164.2 201.3,161.6 207.0,136.9 212.7,121.1 218.4,120.4 224.1,143.6 229.8,164.5 235.5,180.0 241.2,168.6" fill="none" stroke="#64748b" stroke-width="1.8"/>
+    <!-- Forecast median line -->
+    <polyline points="246.8,165.7 252.5,170.4 258.2,154.7 263.9,162.3 269.6,164.4 275.3,141.8 281.0,117.4 286.7,111.4 292.4,128.1 298.1,163.1 303.7,178.0 309.4,166.0 315.1,167.6 320.8,160.7 326.5,149.5 332.2,150.2 337.9,140.7 343.6,112.0 349.3,102.9 355.0,90.8 360.6,119.8 366.3,139.2 372.0,159.9 377.7,145.5 383.4,138.3 389.1,143.5 394.8,123.2 400.5,137.7 406.2,118.1 411.9,96.7 417.5,72.4 423.2,61.4 428.9,103.0 434.6,127.1 440.3,140.3 446.0,131.6" fill="none" stroke="#1d4ed8" stroke-width="2.1"/>
+    <!-- Actual test outcomes -->
+    <polyline points="246.8,167.1 252.5,175.2 258.2,159.0 263.9,164.2 269.6,158.7 275.3,132.2 281.0,111.6 286.7,106.4 292.4,143.6 298.1,160.1 303.7,178.2 309.4,168.2 315.1,159.8 320.8,166.4 326.5,142.8 332.2,146.5 337.9,137.7 343.6,118.5 349.3,90.6 355.0,86.5 360.6,121.9 366.3,142.5 372.0,159.0 377.7,143.2 383.4,138.8 389.1,148.4 394.8,138.0 400.5,122.6 406.2,118.5 411.9,95.4 417.5,63.3 423.2,69.2 428.9,105.3 434.6,122.6 440.3,148.7 446.0,133.3" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="3,2"/>
+
+    <!-- Axes -->
+    <line x1="42" y1="226" x2="446" y2="226" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="42.0"  y="241" text-anchor="middle" class="t-tick">1955</text>
+    <text x="178.6" y="241" text-anchor="middle" class="t-tick">1957</text>
+    <text x="315.1" y="241" text-anchor="middle" class="t-tick">1959</text>
+    <text x="446.0" y="241" text-anchor="middle" class="t-tick">1960</text>
+
+    <!-- Legend -->
+    <g transform="translate(42, 266)">
+      <line x1="0" y1="6" x2="16" y2="6" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="3,2"/>
+      <text x="20" y="10" class="t-tick">Actual</text>
+      <line x1="68" y1="6" x2="84" y2="6" stroke="#1d4ed8" stroke-width="2.2"/>
+      <text x="88" y="10" class="t-tick">Point forecast</text>
+      <rect x="172" y="1" width="14" height="10" rx="2" fill="#2563eb" fill-opacity="0.45"/>
+      <text x="190" y="10" class="t-tick">50%</text>
+      <rect x="224" y="1" width="14" height="10" rx="2" fill="#2563eb" fill-opacity="0.25"/>
+      <text x="242" y="10" class="t-tick">80%</text>
+      <rect x="276" y="1" width="14" height="10" rx="2" fill="#2563eb" fill-opacity="0.14"/>
+      <text x="294" y="10" class="t-tick">95% conformal</text>
+    </g>
+  </g>
+</svg>

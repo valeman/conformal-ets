@@ -21,6 +21,7 @@ from conformal_ets import (
     ConformalMultHoltWinters,
     ConformalSES,
     ConformalSTLF,
+    ConformalMSTL,
     ConformalTBATS,
     ConformalTheta,
     ConformalTSB,
@@ -43,6 +44,7 @@ ALL_CLASSES = [
     ConformalHoltWinters,
     ConformalMultHoltWinters,
     ConformalSTLF,
+    ConformalMSTL,
     ConformalTheta,
     ConformalTBATS,
     ConformalTSB,
@@ -167,6 +169,24 @@ def test_zero_arg_init_pickle_deepcopy_and_docstrings(cls):
         assert type(cloned) is cls and cloned.get_params() == inst.get_params()
     except ImportError:
         pass
+
+
+def test_conformal_mstl_double_seasonality():
+    """ConformalMSTL handles explicit double seasonal periods (24, 168) strictly causally."""
+    rng = np.random.default_rng(12)
+    n = 460
+    t = np.arange(n, dtype=np.float64)
+    y = 100.0 + 18.0 * np.sin(2.0 * np.pi * t / 24.0) + 10.0 * np.cos(2.0 * np.pi * t / 168.0) + rng.normal(0.0, 2.0, n)
+    y_tr, y_te = y[:380], y[380:]
+    y_pert = y_te.copy()
+    y_pert[30:] += 5000.0
+
+    r1 = ConformalMSTL(seasonal_periods=(24, 168)).fit(y_tr).run(y_te, alpha=[0.05, 0.1, 0.5], batch_size=8)
+    r2 = ConformalMSTL(seasonal_periods=(24, 168)).fit(y_tr).run(y_pert, alpha=[0.05, 0.1, 0.5], batch_size=8)
+    np.testing.assert_array_equal(r1.intervals[:30], r2.intervals[:30])
+    np.testing.assert_array_equal(r1.predictions[:30], r2.predictions[:30])
+    assert r1.mae < 4.0
+    assert 0.75 <= r1.coverage[1] <= 1.0
 
 
 def test_edge_cases_and_metrics():

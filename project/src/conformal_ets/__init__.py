@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from conformal_ets._core import (
     ConformalAutoETS,
@@ -12,6 +12,7 @@ from conformal_ets._core import (
     ConformalMultHoltWinters,
     ConformalSES,
     ConformalSTLF,
+    ConformalMSTL,
     ConformalTBATS,
     ConformalTheta,
     ConformalTSB,
@@ -37,6 +38,7 @@ __all__ = [
     "ConformalHoltWinters",
     "ConformalMultHoltWinters",
     "ConformalSTLF",
+    "ConformalMSTL",
     "ConformalTheta",
     "ConformalTBATS",
     "ConformalTSB",

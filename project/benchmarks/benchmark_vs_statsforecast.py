@@ -35,6 +35,7 @@ from conformal_ets import (
     ConformalDampedHolt,
     ConformalHolt,
     ConformalHoltWinters,
+    ConformalMSTL,
     ConformalSES,
     ConformalTheta,
     coverage,
@@ -175,6 +176,7 @@ def main() -> None:
         ("ConformalSES", lambda m: ConformalSES()),
         ("ConformalHolt", lambda m: ConformalHolt()),
         ("ConformalHoltWinters", lambda m: ConformalHoltWinters(seasonal_period=m)),
+        ("ConformalMSTL", lambda m: ConformalMSTL(seasonal_periods=(24, 168) if m == 24 else (m if m > 1 else None))),
         ("ConformalTheta", lambda m: ConformalTheta()),
     ]
 

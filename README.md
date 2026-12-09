@@ -10,9 +10,9 @@
 [![Dependencies: NumPy only](https://img.shields.io/badge/dependencies-NumPy%20only-0d9488?style=flat-square)](https://github.com/valeman/conformal-ets/blob/main/pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](https://github.com/valeman/conformal-ets/blob/main/LICENSE)
 
-Drop-in conformal replacers for the complete Hyndman Exponential Smoothing library (`AutoETS`, `SES`, `Holt`, `Damped Holt`, additive & multiplicative `Holt-Winters`, `STLF`, `Theta`, `TBATS`, and `TSB`) — **pure NumPy + optional Numba JIT** with zero `statsmodels`, `statsforecast`, `scipy`, or `R` dependencies.
+Drop-in conformal replacers for the complete Hyndman Exponential Smoothing library (`AutoETS`, `SES`, `Holt`, `Damped Holt`, additive & multiplicative `Holt-Winters`, `STLF`, `MSTL`, `Theta`, `TBATS`, and `TSB`) — **pure NumPy + optional Numba JIT** with zero `statsmodels`, `statsforecast`, `scipy`, or `R` dependencies.
 
-[Install](#install) · [Quickstart](#quickstart) · [Benchmarks](#benchmark-results) · [All 10 Models](#complete-hyndman-es-replacer-suite) · [Why It Works](#why-conformal-ets-beats-classical-ets) · [Citation](#citation)
+[Install](#install) · [Quickstart](#quickstart) · [Benchmarks](#benchmark-results) · [All 11 Models](#complete-hyndman-es-replacer-suite) · [Why It Works](#why-conformal-ets-beats-classical-ets) · [Citation](#citation)
 
 </div>
 
@@ -87,6 +87,7 @@ print(f"WIS: {res.wis:.3f} | MAE: {res.mae:.3f} | Cov90: {res.coverage[1]:.3f} |
 | Additive `HoltWinters` | **`ConformalHoltWinters`** | Conformal `ETS(A,Ad,A)` with AR-residual correction |
 | Multiplicative `HoltWinters` | **`ConformalMultHoltWinters`** | Conformal `ETS(M,Ad,M)` & log-additive damped seasonal |
 | `stlf(method="ets")` | **`ConformalSTLF`** | Causal STL-style seasonal decomposition + damped ETS (linear & log) |
+| `mstl()` + ETS / `statsforecast.MSTL` (Bandara et al. 2021) | **`ConformalMSTL`** | Strictly causal multi-seasonal decomposition (e.g. `(24, 168)`) + damped AR(1) ETS |
 | `Theta` / `DynamicOptimizedTheta` | **`ConformalTheta`** | Conformal drift-calibrated Theta (linear & log) |
 | `TBATS` (De Livera et al. 2011) | **`ConformalTBATS`** | Online Fourier-harmonic multi-seasonality + AR(2) + local volatility |
 | `TSB` / Croston (Teunter et al. 2011) | **`ConformalTSB`** | Conformal intermittent-demand probability × size smoothing |
@@ -97,7 +98,7 @@ print(f"WIS: {res.wis:.3f} | MAE: {res.mae:.3f} | Cov90: {res.coverage[1]:.3f} |
 
 ### Held-Out Multi-Domain Evaluation (208 Series, Strictly Causal Batch-10 Protocol)
 
-Evaluated on an untouched 208-series stratified test benchmark spanning six domains (**M4 Yearly**, **M4 Quarterly**, **M4 Monthly**, **M4 Hourly/Other**, **BOOM Sub-Hourly**, and **BOOM High-Dimensional**) across 11 nominal interval levels (`50%`–`95%`), comparing head-to-head against official `statsforecast.AutoETS` (`statsforecast 2.1.1`) and `CSPAuto` (#1 conformal baseline from Manokhin et al. 2026).
+Evaluated on an untouched 208-series stratified test benchmark spanning six domains (**M4 Yearly**, **M4 Quarterly**, **M4 Monthly**, **M4 Hourly/Other**, **BOOM Sub-Hourly**, and **BOOM High-Dimensional**) across 11 nominal interval levels (`50%`–`95%`), comparing head-to-head against official `statsforecast.AutoETS` (`statsforecast 2.1.1`) and `CSPAuto` (the #1 conformal baseline from [Manokhin, Nurmatov, Sreenivas & Liang 2026, doi:10.5281/zenodo.24715782](https://doi.org/10.5281/zenodo.24715782)).
 
 | Method | Rel. WIS vs `CSPAuto` (95% CI) | Paired WIS vs `SF:AutoETS` | Rel. MAE vs `CSPAuto` | Paired MAE vs `SF:AutoETS` | Coverage `95 / 90 / 80 / 50%` | CPU Speed |
 |---|---|---|---|---|---|---|
@@ -148,7 +149,7 @@ python project/benchmarks/benchmark_vs_statsforecast.py
 ## Why `conformal-ets` Beats Classical ETS
 
 1. **Distribution-free local-volatility conformal intervals:** Replaces homoscedastic Gaussian state-space bands with causal EWMA-MAD volatility-standardized conformal quantiles — robust to skew, heavy tails, and volatility bursts.
-2. **True multiplicative-error conformalization:** Calibrates `ETS(M,*,*)` experts on relative residuals $e_t / |\hat{y}_t|$ and rescales intervals proportionally to level and local volatility.
+2. **True multiplicative-error conformalization:** Calibrates `ETS(M,*,*)` experts on relative residuals `e_t / |ŷ_t|` and scales intervals back by `|ŷ_{t+1}| · s_{t+1}` rather than assuming additive homoscedastic noise.
 3. **Robust dual-state filtering & AR residual correction:** Pairs unclipped and Huber-clipped state updates with optional lag-1 and multi-lag seasonal AR error correction so isolated spikes cannot corrupt states.
 4. **Heteroscedastic seasonal phase volatility & super-seasonality:** Dedicated phase-volatility, seasonal-phase, and Fourier-harmonic experts capture diurnal/weekly variance shifts (e.g., 3 AM vs 3 PM hourly loads).
 5. **Online pinball-loss Hedge with dual-scale forgetting & zero-loss gating:** Adapts expert weights online per quantile group with fast (`0.85`) and slow (`0.985`) forgetting, gated against stale-weight dilution on flat regimes and initialized by a strictly causal trailing-history WIS cross-validation prior.
@@ -165,7 +166,7 @@ If you use `conformal-ets` in research or production, please cite:
   author       = {Manokhin, Valery},
   title        = {conformal-ets: Fast, Distribution-Free Conformal Exponential Smoothing for Point and Probabilistic Forecasting},
   year         = {2026},
-  version      = {0.1.0},
+  version      = {0.1.1},
   url          = {https://github.com/valeman/conformal-ets}
 }
 ```

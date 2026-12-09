@@ -469,10 +469,11 @@ Five design decisions drove the largest empirical gains during development:
 \section{Software Design and Reproducibility}
 \label{sec:software}
 
-ConformalETS is distributed as two synchronized MIT-licensed Python packages requiring only \code{numpy>=1.22} (with optional \code{numba>=0.59} via the \code{[fast]} extra):
+ConformalETS is distributed as three synchronized MIT-licensed Python packages requiring only \code{numpy>=1.22} (with optional \code{numba>=0.59} via the \code{[fast]} extra):
 \begin{itemize}
+    \item \textbf{Unified forecasting flagship:} \code{pip install "conformalforecasting[fast]"} (\url{https://pypi.org/project/conformalforecasting/}, \url{https://github.com/valeman/conformalforecasting}, docs \url{https://valeman.github.io/conformalforecasting/}, v0.2.0), bundling all 11 ConformalETS models (with Numba-compiled multi-step experts delivering 4.2$\times$ faster \code{fit} and 7.9$\times$ faster multi-step \code{forecast}) alongside \code{ConformalAutoForecast}, \code{ConformalAutoARIMA}, \code{ConformalAutoTheta}, \code{ConformalAutoMFLES}, \code{ConformalAutoTBATS}, the intermittent suite, and a drop-in \code{ConformalForecast} multi-series panel API.
     \item \textbf{Standalone package:} \code{pip install "conformal-ets[fast]"} (\url{https://pypi.org/project/conformal-ets/}, \url{https://github.com/valeman/conformal-ets}, v0.1.1).
-    \item \textbf{Unified library integration:} \url{https://github.com/valeman/pyconformal} (\code{pip install "pyconformal[fast]"}, v0.1.18, module \code{pyconformal.ets}, alongside companion \code{pyconformal.auto} and \code{pyconformal.intermittent} suites).
+    \item \textbf{General conformal library:} \url{https://github.com/valeman/pyconformal} (\code{pip install "pyconformal[fast]"}, module \code{pyconformal.ets}).
 \end{itemize}
 Every class exposes both the streaming rolling-origin interface (\code{fit}, \code{predict}, \code{predict\_interval}, \code{update}, \code{run}) and non-mutating multi-step forecasting (\code{forecast(h, level=(80, 95))}), adheres to \code{scikit-learn} \code{get\_params}, \code{set\_params}, and \code{clone} conventions, survives \code{pickle} and \code{deepcopy} bit-identically, and passes continuous integration across Python 3.10--3.14 on GitHub Actions.
 

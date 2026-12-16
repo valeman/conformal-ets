@@ -19,9 +19,9 @@ Drop-in conformal replacers for the complete Hyndman Exponential Smoothing libra
 
 ---
 
-| **−32.3% Probabilistic WIS** | **−16.0% Point MAE** | **12×–272× Faster on CPU** | **0.00% Crossings · Zero Leakage** |
+| **#1 of 84 on 2,811 Datasets** | **#1 of 89 Zero-BOOM Core** | **−32.3% WIS · −16.0% MAE** | **12×–272× Faster · 0 Faults** |
 | :---: | :---: | :---: | :---: |
-| Paired vs statsforecast AutoETS on 208 held-out series | Paired vs statsforecast AutoETS on 208 held-out series | 115 ms/series for AutoETS, 2.6–53 ms/series individual | Strictly causal online calibration, NumPy-only core |
+| 0.560 rel. WIS vs Split (−44.0%), 91.8% wins, 0 faults | 0.630 rel. WIS on 158 non-BOOM datasets, 92.8% wins | Paired vs statsforecast AutoETS on 208 held-out series | Also #1 standalone on UCFB v1.1 Track B (0.6483 CRPS) |
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/valeman/conformal-ets/main/project/assets/hero_benchmark.svg" alt="ConformalAutoETS vs statsforecast.AutoETS held-out benchmark summary" width="100%"/>
@@ -41,7 +41,7 @@ pip install "conformal-ets[fast]"
 
 The `[fast]` extra installs Numba for JIT-compiled state-space filters. Without it, conformal-ets runs on **NumPy alone** (`pip install conformal-ets`).
 
-> **Companion ecosystem:** Every model in conformal-ets is also shipped in [pyconformal](https://github.com/valeman/pyconformal) (`pip install "pyconformal[fast]"`).
+> **Companion ecosystem:** Every model in conformal-ets is also bundled inside the unified [conformalforecasting](https://github.com/valeman/conformalforecasting) suite (`pip install "conformalforecasting[fast]"`) and evaluated live on [conformalbenchmark.org](https://conformalbenchmark.org).
 
 ---
 
@@ -99,6 +99,29 @@ fc_hourly = mstl.forecast(h=24, level=(80, 95))
 ---
 
 ## Benchmark Results
+
+### Large-Scale 2,811-Dataset Streaming Benchmark (84 Methods) & Zero-BOOM 158-Dataset Core (89 Methods)
+
+Across all **2,983 non-held datasets** evaluated under the strictly causal batch-10 streaming protocol, **ConformalAutoETS** finishes with **0 failed series, 0 NaNs, 0 infinite bounds, and 0 refusals**, ranking **#1 overall** on both the full 5-collection balanced leaderboard (*Set A*, 2,811 common datasets weighted equally at 20% per collection: BOOM 2,659, LOTSA 57, TIME 48, classic `fpp` 25, `fev`/GiftEval/Chronos 22) and the zero-BOOM 4-collection core (*Set V1*, 158 common datasets weighted equally at 25% per collection):
+
+| Method | Set A Rel. WIS (2,811 ds, 95% CI) | Set A MASE | Set A Win % | Set A Cov95 | Set V1 Rel. WIS (158 Zero-BOOM ds) | Set V1 Win % | Faults |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **ConformalAutoETS** | **0.560** (0.514–0.609) | **0.568** | **91.8%** | 93.2% | **0.630** (0.571–0.687) | 92.8% | **0** |
+| ConformalAutoForecast | 0.580 (0.533–0.630) | 0.587 | **91.8%** | 94.3% | **0.630** (0.574–0.685) | **93.5%** | **0** |
+| ConformalAutoARIMA | 0.593 (0.546–0.643) | 0.599 | 90.3% | 94.4% | 0.647 (0.588–0.702) | 91.5% | **0** |
+| ConformalAutoTheta | 0.614 (0.567–0.666) | 0.625 | 87.2% | 94.7% | 0.672 (0.610–0.730) | 88.7% | **0** |
+| ConformalAutoMFLES | 0.618 (0.568–0.670) | 0.628 | 87.5% | 94.3% | 0.674 (0.613–0.733) | 88.2% | **0** |
+| ConformalAutoTBATS | 0.641 (0.587–0.699) | 0.654 | 82.4% | 94.4% | 0.712 (0.645–0.781) | 81.7% | **0** |
+| CSP_auto_plus2 | 0.642 (0.593–0.698) | 0.639 | 85.6% | 94.0% | 0.705 (0.643–0.767) | 85.8% | 0 |
+| AgACI_EnbPI | 0.776 (0.726–0.825) | 0.787 | 79.3% | 92.7% | 0.776 (0.718–0.829) | 81.5% | 0 |
+| BCACI_clip | 0.780 (0.736–0.824) | 0.838 | 71.9% | 93.2% | 0.818 (0.766–0.863) | 72.9% | 0 |
+| Laplace_skaters | 0.943 (0.838–1.082) | 0.835 | 59.3% | 95.0% | 1.038 (0.917–1.188) | 57.6% | 0 |
+| SplitConformal *(baseline)* | 1.000 | 1.000 | 52.4% | 89.9% | 1.000 | 55.4% | 0 |
+
+### UCFB v1.1 Dual-Horizon Benchmark ([conformalbenchmark.org](https://conformalbenchmark.org))
+
+- **Track A (One-Step Online, 336 units across 7 equal-weight pillars, 18 methods):** **#3 overall** at **0.6550 rel. WIS** (0.5920–0.7179, DM t = −8.52, BH-FDR p = 3.37e-15, inside 90% MCS at p = 0.727, 300/336 wins vs SplitConformal, **0 faults**) in **0.191 s median** (**48× faster** than Laplace_skaters at 9.228 s); **0.6368 rel. WIS** (115/128 wins) on the 128-unit sealed lockbox.
+- **Track B (Multi-Step Batch Rollouts, 242 views / 2,534 windows, 13 methods):** **#2 overall and #1 standalone statistical model** at **0.6483 rel. CRPS** vs Laplace_0.17.0 (0.5811–0.7192, DM t = −7.98, BH-FDR p = 3.75e-13, inside 90% MCS at p = 0.108, **93.0% Cov95**, **0 faults**, **9.3× faster** than Laplace); **0.6055 rel. CRPS** with **95.2% empirical 95% coverage** on the 88-view / 847-window sealed lockbox.
 
 ### Held-Out Multi-Domain Evaluation (208 Series, Strictly Causal Batch-10 Protocol)
 
@@ -190,7 +213,7 @@ If you use conformal-ets in research or production, please cite:
 }
 ```
 
-See also the companion conformal prediction library [pyconformal](https://github.com/valeman/pyconformal) and the large-scale conformal forecasting study ([Manokhin, Nurmatov, Sreenivas & Liang 2026, doi:10.5281/zenodo.24715782](https://doi.org/10.5281/zenodo.24715782)).
+See also the unified [conformalforecasting](https://github.com/valeman/conformalforecasting) suite, the live dual-horizon benchmark portal [conformalbenchmark.org](https://conformalbenchmark.org), and the large-scale conformal forecasting study ([Manokhin, Nurmatov, Sreenivas & Liang 2026, doi:10.5281/zenodo.24715782](https://doi.org/10.5281/zenodo.24715782)).
 
 ## License
 

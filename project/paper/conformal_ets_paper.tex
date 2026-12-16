@@ -17,8 +17,9 @@
 \setlist{nosep}
 \usepackage[labelfont=bf]{caption}
 \usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
 \usepackage{hyperref}
-\emergencystretch=2em
+\emergencystretch=3em
 
 \newcommand{\mt}[1]{\textsf{#1}}
 \newcommand{\code}[1]{\texttt{#1}}
@@ -46,7 +47,7 @@ for Accurate, Fast, and Calibrated Probabilistic Forecasting}
 
 \author{Valery Manokhin\\\small Independent Researcher\\\small \url{https://valeriy.ai}}
 
-\date{9 December 2026}
+\date{16 December 2026}
 
 \begin{document}
 \maketitle
@@ -54,7 +55,7 @@ for Accurate, Fast, and Calibrated Probabilistic Forecasting}
 \begin{abstract}
 Innovations state-space Exponential Smoothing (ETS) and its companion family---Simple Exponential Smoothing (SES), Holt linear trend, damped Holt, additive and multiplicative Holt--Winters, STL/MSTL decomposition forecasting, Theta, TBATS, and Teunter--Syntetos--Babai (TSB)---remain the dominant statistical backbone of operational time-series forecasting. Yet classical implementations such as R's \code{forecast} and Python's \code{statsforecast} suffer from five recurring structural weaknesses: (i)~homoscedastic Gaussian prediction intervals severely miscover under skewness, heavy tails, and volatility clustering; (ii)~one-shot AICc model selection locks a series into a single state-space specification despite regime changes; (iii)~unclipped innovation recursions allow isolated spikes to corrupt level, trend, and seasonal states; (iv)~single global variance parameters ignore diurnal and seasonal phase heteroscedasticity; and (v)~numerical maximum-likelihood optimization over dozens of ETS candidates is computationally expensive at scale.
 
-We introduce \textbf{ConformalETS}, a unified, distribution-free conformal replacement for the complete Hyndman Exponential Smoothing library, released in pure NumPy (with optional Numba JIT acceleration and zero \code{statsmodels}, \code{statsforecast}, \code{scipy}, or R dependencies) as \code{conformal-ets} (\url{https://github.com/valeman/conformal-ets}) and integrated into \code{pyconformal.ets}. ConformalETS pairs refined dual-state (unclipped and Huberized) exponential smoothing filters, true multiplicative relative-error conformalization, causal local-volatility (EWMA-MAD) residual standardization with out-of-stock scale-floor protection, phase-heteroscedastic and strictly causal multi-seasonal decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}), and an online pinball-loss Hedge aggregator with \textbf{dual-scale forgetting and zero-loss dominance gating}, followed by Chernozhukov monotone rearrangement. We establish strict $\F_{t-1}$ causality ($0.0$ future-perturbation sensitivity), $0.00\%$ quantile crossings, bounded single-spike influence, and exact convergence on flat zero-loss regimes. Across an untouched 208-series multi-domain held-out benchmark (M4 + BOOM, 11 levels), \mt{ConformalAutoETS} cuts paired WIS by \textbf{32.3\%} (ratio $0.6770$, 95\% CI $[0.5798, 0.7772]$) and paired Point MAE by \textbf{16.0\%} ($0.8397$) relative to official \code{statsforecast.AutoETS} while running \textbf{12.1$\times$ faster} and winning \textbf{all 6 of 6 strata} against \mt{CSPAuto}. Furthermore, on the complete \textbf{official M5 Competition} across all \textbf{42,840 hierarchical Walmart retail series} (Levels L1--L12, $H=28$, 9 quantiles, zero exogenous features, $340.9$\,s on 6 CPU cores), \mt{ConformalAutoETS} achieves \textbf{0.6681 WRMSSE}---beating \textbf{all 24 official M5 organizers' baselines} including \mt{ES\_bu} ($0.6710$) and exogenous \mt{ESX} ($0.6791$) and \mt{ARIMAX} ($0.6906$)---and \textbf{0.1963 WSPL} (\textbf{-4.67\%} vs.\ official M5 \mt{ETS} $0.2059$, \textbf{-4.06\%} vs.\ \mt{ARIMA} $0.2046$), outperforming \textbf{21/50} Kaggle Top-50 ML winners on L10, \textbf{19/50} on L11, and \textbf{12/50} on L12 with zero machine learning or exogenous covariates. Individual drop-in replacers cut WIS by \textbf{15\%--22\%} at \textbf{60$\times$--272$\times$} speedups; notably, \mt{ConformalMSTL} achieves exact \textbf{90.0\%} empirical coverage on double-seasonal $(24, 168)$ streams where \code{statsforecast.MSTL} collapses to \textbf{68.3\%}, while running \textbf{272$\times$ faster}.
+We introduce \textbf{ConformalETS}, a unified, distribution-free conformal replacement for the complete Hyndman Exponential Smoothing library, released in pure NumPy (with optional Numba JIT acceleration and zero \code{statsmodels}, \code{statsforecast}, \code{scipy}, or R dependencies) as standalone \code{conformal-ets} (\code{v0.1.2}, \url{https://github.com/valeman/conformal-ets}) and inside the unified \code{conformalforecasting} suite (\code{v0.3.1}, \url{https://github.com/valeman/conformalforecasting}). ConformalETS pairs refined dual-state (unclipped and Huberized) exponential smoothing filters, true multiplicative relative-error conformalization, causal local-volatility (EWMA-MAD) residual standardization with out-of-stock scale-floor protection, phase-heteroscedastic and strictly causal multi-seasonal decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}), and an online pinball-loss Hedge aggregator with \textbf{dual-scale forgetting and zero-loss dominance gating}, followed by Chernozhukov monotone rearrangement. We establish strict $\F_{t-1}$ causality ($0.0$ future-perturbation sensitivity), $0.00\%$ quantile crossings, bounded single-spike influence, and exact convergence on flat zero-loss regimes. Across an untouched 208-series multi-domain held-out benchmark (M4 + BOOM, 11 levels), \mt{ConformalAutoETS} cuts paired WIS by \textbf{32.3\%} (ratio $0.6770$, 95\% CI $[0.5798, 0.7772]$) and paired Point MAE by \textbf{16.0\%} ($0.8397$) relative to official \code{statsforecast.AutoETS} while running \textbf{12.1$\times$ faster} and winning \textbf{all 6 of 6 strata} against \mt{CSPAuto}. On the complete \textbf{official M5 Competition} across all \textbf{42,840 hierarchical Walmart retail series} (Levels L1--L12, $H=28$, 9 quantiles, zero exogenous features, $340.9$\,s on 6 CPU cores), \mt{ConformalAutoETS} achieves \textbf{0.6681 WRMSSE}---beating \textbf{all 24 official M5 organizers' baselines} including \mt{ES\_bu} ($0.6710$) and exogenous \mt{ESX} ($0.6791$) and \mt{ARIMAX} ($0.6906$)---and \textbf{0.1963 WSPL} (\textbf{-4.67\%} vs.\ official M5 \mt{ETS} $0.2059$, \textbf{-4.06\%} vs.\ \mt{ARIMA} $0.2046$), outperforming \textbf{21/50} Kaggle Top-50 ML winners on L10, \textbf{19/50} on L11, and \textbf{12/50} on L12 with zero machine learning or exogenous covariates. Scaling to a \textbf{2,811-dataset streaming benchmark} across five equal-weight collections (84 methods, zero failures across 2,983 non-held datasets), \mt{ConformalAutoETS} ranks \textbf{\#1 of 84 overall} at \textbf{0.560 relative WIS} ($[0.514, 0.609]$, $-44.0\%$ vs.\ Split Conformal, $91.8\%$ win rate, \#1 composite rank), and \textbf{\#1 of 89 methods} on the zero-BOOM 158-dataset benchmark core (\textbf{0.630 relative WIS}, $[0.571, 0.687]$, $92.8\%$ wins, zero faults). On the \textbf{Unified Conformal Forecasting Benchmark (UCFB v1.1)}, \mt{ConformalAutoETS} finishes in the 90\% Model Confidence Set on \emph{both} horizons: \textbf{\#3 of 18} on Track A one-step online (336 units, $0.6550$ rel.\ WIS, $0.191$\,s median, $48\times$ faster than \mt{Laplace\_skaters}, zero faults) and \textbf{\#2 of 13 overall} (\textbf{\#1 standalone statistical model}) on Track B multi-step rollouts (242 views / 2,534 windows, $0.6483$ rel.\ CRPS, $93.0\%$ Cov95, $0.278$\,s median, $9.3\times$ faster than \mt{Laplace}, zero faults; $0.6055$ CRPS with $95.2\%$ Cov95 on the sealed lockbox). Individual drop-in replacers cut WIS by \textbf{15\%--22\%} at \textbf{60$\times$--272$\times$} speedups; notably, \mt{ConformalMSTL} achieves exact \textbf{90.0\%} empirical coverage on double-seasonal $(24, 168)$ streams where \code{statsforecast.MSTL} collapses to \textbf{68.3\%}, while running \textbf{272$\times$ faster}.
 \end{abstract}
 
 \noindent\textbf{Keywords:} conformal prediction; exponential smoothing; ETS; AutoETS; MSTL; probabilistic forecasting; prediction intervals; weighted interval score; online aggregation.
@@ -81,7 +82,7 @@ This paper introduces \textbf{ConformalETS}, a distribution-free, strictly causa
     \item \textbf{Unified Conformal State-Space Architecture:} We formulate a fast pure-NumPy / optional-Numba engine combining 2-stage coordinate-refined ETS filters, dual unclipped and Huber-clipped state recursions, AR(1) and multi-lag seasonal residual correction, true relative-error conformalization for multiplicative \mt{ETS(M,*,*)} models, Box--Cox ($\lambda=0$ log and $\lambda=0.5$ square-root) experts, phase-heteroscedastic volatility experts, and strictly causal sequential multi-seasonal decomposition (\mt{ConformalSTLF}, \mt{ConformalMSTL}, \mt{ConformalTBATS}, \mt{ConformalTSB}).
     \item \textbf{Online Pinball-Loss Hedge with Dual-Scale Forgetting and Zero-Loss Dominance Gating:} Rather than locking onto one AICc winner at $t=0$, \mt{ConformalAutoETS} aggregates its causal expert bank per quantile group using row-normalized pinball losses with fast ($\gamma_f=0.85$) and slow ($\gamma_s=0.985$) memory, initialized by a strictly causal trailing-history WIS cross-validation prior. We identify a subtle failure mode of naive dual-scale forgetting on flat zero-loss regimes and prove that \emph{zero-loss dominance gating} completely eliminates it (Proposition~\ref{prop:zeroloss}).
     \item \textbf{Rigorous Structural Guarantees:} We prove strict $\F_{t-1}$ causality (Proposition~\ref{prop:causal}), exact $0.00\%$ quantile crossing with weakly improved WIS via Chernozhukov monotone rearrangement (Proposition~\ref{prop:noncross}), zero-loss dominance convergence (Proposition~\ref{prop:zeroloss}), and bounded single-spike state and scale influence (Proposition~\ref{prop:spike}).
-    \item \textbf{Comprehensive Empirical Evidence and Open-Source Software:} Across an untouched 208-series multi-domain held-out benchmark (M4 + BOOM), a 210-series full-family validation study, a 24-series reproducible multi-regime benchmark, a double-seasonal $(24, 168)$ MSTL benchmark, and the complete \textbf{42,840-series official M5 Competition} (Accuracy WRMSSE + Uncertainty WSPL), ConformalETS beats official \code{statsforecast} and all 24 M5 organizers' baselines on \emph{both} point and probabilistic accuracy while running \textbf{12$\times$--272$\times$ faster}. All 11 classes ship under the MIT license in standalone \code{conformal-ets} (\code{v0.1.1}) and in \code{pyconformal} (\code{v0.1.18}).
+    \item \textbf{Comprehensive Multi-Scale Empirical Evidence and Open-Source Software:} Across an untouched 208-series held-out suite, a 210-series full-family validation study, a 24-series reproducible suite, a double-seasonal $(24, 168)$ MSTL benchmark, the complete \textbf{42,840-series official M5 Competition}, a \textbf{2,811-dataset / 84-method large-scale streaming benchmark} (\#1 overall and \#1 of 89 on the 158-dataset non-BOOM core, zero faults), and the \textbf{UCFB v1.1 dual-horizon benchmark} (Track A 336 units \& Track B 242 views / 2,534 windows), ConformalETS beats classical \code{statsforecast}, all 24 M5 organizers, and leading adaptive conformal baselines on \emph{both} point and probabilistic accuracy while running \textbf{9$\times$--272$\times$ faster}. All 11 classes ship under the MIT license in standalone \code{conformal-ets} (\code{v0.1.2}) and inside \code{conformalforecasting} (\code{v0.3.1}).
 \end{itemize}
 
 % ======================================================================
@@ -172,7 +173,7 @@ The complete library of 11 drop-in replacers (Table~\ref{tab:suite}) also includ
 \begin{table}[t]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Complete 11-model ConformalETS suite in \code{conformal-ets} (\code{v0.1.1}) and \code{pyconformal.ets} (\code{v0.1.17}).}\label{tab:suite}
+\caption{Complete 11-model ConformalETS suite in \code{conformal-ets} (\code{v0.1.2}) and \code{conformalforecasting} (\code{v0.3.1}).}\label{tab:suite}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -327,7 +328,7 @@ M4 Quarterly & BOOM High-Dim & M4 Monthly & M4 Hourly/Other & BOOM Sub-Hourly & 
 Table~\ref{tab:family} and Figure~\ref{fig:pareto} compare every individual conformal replacer against official \code{statsforecast} baselines on the 210-series validation benchmark. Every ConformalETS replacer dominates its classical counterpart on both WIS and speed:
 \begin{itemize}
     \item \mt{ConformalDampedHolt} achieves WIS $0.7643$ ($0.901$ on M4 Yearly) in just \textbf{16\,ms/series}, beating full \code{statsforecast.AutoETS} ($1.0483$, $996$\,ms/series) by \textbf{-21.2\% WIS} and \textbf{-9.6\% MAE} at \textbf{61$\times$ the speed}.
-    \item \mt{ConformalHoltWinters} achieves WIS $0.9240$ in \textbf{2.6\,ms/series} vs.\ \code{statsforecast.HoltWinters} ($1.0956$, $452$\,ms/series)---a \textbf{174$\times$ speedup} with \textbf{-15.7\%} lower WIS.
+    \item \mt{ConformalHoltWinters} achieves WIS $0.9240$ in \textbf{2.6\,ms/series} vs.\ \code{statsforecast.\allowbreak HoltWinters} ($1.0956$, $452$\,ms/series)---a \textbf{174$\times$ speedup} with \textbf{-15.7\%} lower WIS.
     \item \mt{ConformalTheta} ($0.8687$, $14$\,ms/ser) and \mt{ConformalHolt} ($0.8761$, $14$\,ms/ser) outperform \code{statsforecast.DOTM} ($1.0238$, $450$\,ms/ser) and \code{statsforecast.Holt} ($1.1199$, $298$\,ms/ser) by \textbf{15\%--22\% WIS} at \textbf{21$\times$--32$\times$ faster} execution.
     \item \mt{ConformalAutoETS} dominates the entire Pareto frontier at WIS \textbf{0.6325} ($[0.5446, 0.7229]$), MAE \textbf{0.7505}, and coverage $93.7\%/89.2\%/79.7\%/51.8\%$ in \textbf{125\,ms/series} (paired \textbf{-32.6\% WIS} and \textbf{-19.3\% MAE} vs.\ \code{statsforecast.AutoETS}).
 \end{itemize}
@@ -453,6 +454,84 @@ Official \mt{ARIMA} & Org. & 0.1577 & 0.1634 & 0.1700 & 0.2010 & 0.3217 & 0.2982
     \label{fig:m5_ets}
 \end{figure}
 
+\subsection{Large-Scale 2,811-Dataset Streaming Study and UCFB v1.1 Dual-Horizon Benchmark}
+\label{sec:large_ucfb_ets}
+
+To verify that \mt{ConformalAutoETS} generalizes far beyond M4 and M5 without silent failures or domain bias, we evaluate it on two independent, large-scale public conformal benchmarks spanning both one-step streaming and multi-step batch rollouts:
+
+\paragraph{1. 2,811-Dataset Multi-Collection Streaming Benchmark (84 Methods) and Zero-BOOM 158-Dataset Core (89 Methods).}
+Under the strictly causal batch-10 streaming protocol of \cite{manokhin2026study}, all 6 auto-forecasters in \code{conformalforecasting v0.3.1} completed all \textbf{2,983 non-held datasets} with \textbf{zero failed series, zero NaNs, zero infinite bounds, and zero refusals}. To prevent any single repository from dominating aggregate rankings, the primary full-corpus leaderboard (\emph{Set A}, $N=2{,}811$ common datasets across 84 methods) weights five benchmark collections equally at $20\%$ each: BOOM ($2{,}659$), LOTSA ($57$), TIME ($48$), classic \code{fpp} ($25$), and \code{fev}/GiftEval/Chronos ($22$). As an explicit check against BOOM dominance, \emph{Set V1} ($N=158$ common datasets across 89 methods) excludes BOOM entirely and weights the remaining four collections equally at $25\%$ each: LOTSA ($56$), TIME ($47$), classic \code{fpp} ($27$), and \code{fev}/GiftEval/Chronos ($28$).
+
+Table~\ref{tab:large_stream_ets} shows that \mt{ConformalAutoETS} ranks \textbf{\#1 of 84 methods overall} on the 2,811-dataset benchmark at \textbf{0.560 relative WIS} ($95\%$ bootstrap CI $[0.514, 0.609]$, $-44.0\%$ vs.\ Split Conformal, $-40.6\%$ vs.\ \mt{Laplace\_skaters} $0.943$), achieving \textbf{0.561 relative CRPS}, \textbf{0.568 relative MASE}, a \textbf{91.8\% win rate}, and \textbf{\#1 composite rank} across all metrics. Excluding BOOM completely on Set V1 (158 datasets, 89 methods), \mt{ConformalAutoETS} again ranks \textbf{\#1 overall} at \textbf{0.630 relative WIS} ($[0.571, 0.687]$, $0.630$ CRPS, $0.654$ MASE, $92.8\%$ wins, $93.1\%$ Cov95), outperforming \mt{CSP\_auto\_plus2} ($0.705$), \mt{AgACI\_EnbPI} ($0.776$), \mt{RCI} ($0.779$), \mt{EnbPI\_Ridge} ($0.790$), \mt{DtACI} ($0.817$), \mt{BCACI\_clip} ($0.818$), \mt{RollingOriginCP} ($0.827$), \mt{SplitConformal} ($1.000$), and \mt{Laplace\_skaters} ($1.038$).
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Large-scale strictly causal streaming benchmark: \emph{Set A} (2,811 common datasets across 5 equal-weight collections, 84 methods) and zero-BOOM \emph{Set V1} (158 common datasets across 4 equal-weight collections, 89 methods). Ratios relative to \mt{SplitConformal} ($1.000$); lower is better. All six \code{conformalforecasting} models record $0$ faults and $0$ non-finite units.}\label{tab:large_stream_ets}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{Set A (2,811 datasets, 84 methods, 5 collections)}} & \multicolumn{5}{c}{\textbf{Set V1 (158 zero-BOOM datasets, 89 methods)}} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Method & Rel.\ WIS (95\% CI) & CRPS & MASE & Win\% & Cov95 & Rel.\ WIS (95\% CI) & CRPS & MASE & Win\% & Cov95 \\
+\midrule
+\textbf{\mt{ConformalAutoETS}} & \textbf{0.560} {\scriptsize[0.514, 0.609]} & \textbf{0.561} & \textbf{0.568} & \textbf{91.8} & 93.2\% & \textbf{0.630} {\scriptsize[0.571, 0.687]} & \textbf{0.630} & 0.654 & 92.8 & 93.1\% \\
+\mt{ConformalAutoForecast} & 0.580 {\scriptsize[0.533, 0.630]} & 0.581 & 0.587 & \textbf{91.8} & 94.3\% & \textbf{0.630} {\scriptsize[0.574, 0.685]} & \textbf{0.630} & \textbf{0.652} & \textbf{93.5} & 94.0\% \\
+\mt{ConformalAutoARIMA} & 0.593 {\scriptsize[0.546, 0.643]} & 0.594 & 0.599 & 90.3 & 94.4\% & 0.647 {\scriptsize[0.588, 0.702]} & 0.647 & 0.668 & 91.5 & 94.2\% \\
+\mt{ConformalAutoTheta} & 0.614 {\scriptsize[0.567, 0.666]} & 0.615 & 0.625 & 87.2 & 94.7\% & 0.672 {\scriptsize[0.610, 0.730]} & 0.671 & 0.700 & 88.7 & 94.6\% \\
+\mt{ConformalAutoMFLES} & 0.618 {\scriptsize[0.568, 0.670]} & 0.618 & 0.628 & 87.5 & 94.3\% & 0.674 {\scriptsize[0.613, 0.733]} & 0.674 & 0.700 & 88.2 & 94.1\% \\
+\mt{ConformalAutoTBATS} & 0.641 {\scriptsize[0.587, 0.699]} & 0.642 & 0.654 & 82.4 & 94.4\% & 0.712 {\scriptsize[0.645, 0.781]} & 0.712 & 0.741 & 81.7 & 94.2\% \\
+\midrule
+\mt{CSP\_auto\_plus2} & 0.642 {\scriptsize[0.593, 0.698]} & 0.643 & 0.639 & 85.6 & 94.0\% & 0.705 {\scriptsize[0.643, 0.767]} & 0.705 & 0.716 & 85.8 & 93.6\% \\
+\mt{RCI} & 0.773 {\scriptsize[0.724, 0.821]} & 0.774 & 0.790 & 77.9 & 90.8\% & 0.779 {\scriptsize[0.719, 0.833]} & 0.780 & 0.801 & 79.8 & 90.0\% \\
+\mt{AgACI\_EnbPI} & 0.776 {\scriptsize[0.726, 0.825]} & 0.777 & 0.787 & 79.3 & 92.7\% & 0.776 {\scriptsize[0.718, 0.829]} & 0.777 & 0.800 & 81.5 & 92.1\% \\
+\mt{BCACI\_clip} & 0.780 {\scriptsize[0.736, 0.824]} & 0.759 & 0.838 & 71.9 & 93.2\% & 0.818 {\scriptsize[0.766, 0.863]} & 0.817 & 0.841 & 72.9 & 92.8\% \\
+\mt{DtACI} & 0.810 {\scriptsize[0.767, 0.851]} & 0.809 & 0.838 & 75.5 & 91.5\% & 0.817 {\scriptsize[0.766, 0.862]} & 0.816 & 0.841 & 77.9 & 91.1\% \\
+\mt{Laplace\_skaters} & 0.943 {\scriptsize[0.838, 1.082]} & 0.947 & 0.835 & 59.3 & 95.0\% & 1.038 {\scriptsize[0.917, 1.188]} & 1.042 & 0.960 & 57.6 & 94.9\% \\
+\mt{SplitConformal} & 1.000 {\scriptsize[1.000, 1.000]} & 1.000 & 1.000 & 52.4 & 89.9\% & 1.000 {\scriptsize[1.000, 1.000]} & 1.000 & 1.000 & 55.4 & 89.0\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{2. Unified Conformal Forecasting Benchmark (UCFB v1.1): Dual-Horizon Track A \& Track B.}
+We further evaluate \mt{ConformalAutoETS} on \textbf{UCFB v1.1} \cite{manokhin2026ucfb} (\url{https://conformalbenchmark.org}), which pairs canonical-series split discipline with formal Diebold--Mariano (DM) tests, Benjamini--Hochberg FDR correction, and 90\% Hansen Model Confidence Sets (MCS) across two distinct deployment protocols:
+\begin{itemize}
+    \item \textbf{Track A (One-Step Online, 336 units across 7 equal-weight pillars; 128-unit sealed lockbox):} \mt{ConformalAutoETS} ranks \textbf{\#3 of 18 methods} overall at \textbf{0.6550 relative WIS} ($[0.5920, 0.7179]$, DM $t=-8.52$, BH-FDR $p=3.37\times 10^{-15}$, $\mathrm{MCS}\;p=0.727$, winning \textbf{300/336 units} vs.\ Split Conformal with $0$ faults) in \textbf{0.191\,s median wall time}---\textbf{48$\times$ faster} than \mt{Laplace\_skaters} ($9.228$\,s, $0.9161$) and \textbf{23$\times$ faster} than \mt{CSP\_Ultra} ($4.339$\,s, $0.6627$, 1 fault). On the 128-unit sealed lockbox, \mt{ConformalAutoETS} improves to \textbf{0.6368 relative WIS} ($[0.5263, 0.7451]$, \textbf{115/128 wins}, $\mathrm{MCS}\;p=0.684$, $0$ faults).
+    \item \textbf{Track B (Multi-Step Batch Rollouts, 242 dataset views / 2,534 windows; 88-view / 847-window sealed lockbox):} Evaluated via relative CRPS and MSIS against \mt{Laplace\_0.17.0} ($1.000$), \mt{ConformalAutoETS} ranks \textbf{\#2 of 13 overall}---and \textbf{\#1 standalone statistical model}---at \textbf{0.6483 relative CRPS} ($[0.5811, 0.7192]$, DM $t=-7.98$, BH-FDR $p=3.75\times 10^{-13}$, $\mathrm{MCS}\;p=0.108$, \textbf{93.0\% Cov95}, $0$ faults) in \textbf{0.278\,s median wall time} (\textbf{9.3$\times$ faster} than \mt{Laplace} $2.591$\,s). On the 88-view / 847-window sealed lockbox, \mt{ConformalAutoETS} reaches \textbf{0.6055 relative CRPS} ($[0.5016, 0.7168]$) with near-exact \textbf{95.2\% empirical 95\% coverage} ($0$ faults), remaining inside the 90\% MCS ($\mathrm{MCS}\;p=0.213$).
+\end{itemize}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\caption{UCFB v1.1 dual-horizon evaluation \cite{manokhin2026ucfb}: Track A (336 one-step units / 7 equal-weight pillars; 128-unit lockbox; vs.\ \mt{SplitConformal}) and Track B (242 multi-step views / 2,534 windows; 88-view / 847-window lockbox; vs.\ \mt{Laplace\_0.17.0}). All \code{ConformalAuto*} models achieve $0$ faults on both tracks.}\label{tab:ucfb_ets}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\multicolumn{10}{@{}l}{\emph{Track A: One-Step Online (18 methods; Rel.\ WIS vs.\ \mt{SplitConformal})}} \\
+Method & All (336u) & 95\% CI & Lockbox (128u) & DM $t$ & BH-FDR $p$ & MCS $p$ & Cov95 & Faults & Med.\ Wall (s) \\
+\midrule
+\mt{ConformalAutoForecast} & \textbf{0.6349} & [0.5715, 0.6976] & \textbf{0.6156} & $-9.29$ & $3.75\times 10^{-17}$ & 1.000 & 95.1\% & 0 & 0.261 \\
+\mt{ConformalAutoARIMA} & 0.6404 & [0.5756, 0.7049] & 0.6265 & $-9.01$ & $1.41\times 10^{-16}$ & 0.727 & 95.2\% & 0 & 0.264 \\
+\textbf{\mt{ConformalAutoETS}} & \textbf{0.6550} & \textbf{[0.5920, 0.7179]} & \textbf{0.6368} & \textbf{$-8.52$} & \textbf{$3.37\times 10^{-15}$} & \textbf{0.727} & \textbf{93.8\%} & \textbf{0} & \textbf{0.191} \\
+\mt{CSP\_Ultra} & 0.6627 & [0.5847, 0.7509] & 0.6871 & $-8.40$ & $5.79\times 10^{-15}$ & 0.727 & 96.2\% & 1 & 4.339 \\
+\mt{CSP\_Plus} & 0.6858 & [0.6201, 0.7524] & 0.6667 & $-7.85$ & $1.42\times 10^{-13}$ & 0.153 & 97.1\% & 0 & 0.801 \\
+\mt{BCACI\_clip} & 0.8297 & [0.7880, 0.8703] & 0.8015 & $-6.67$ & $1.57\times 10^{-10}$ & 0.000 & 94.6\% & 0 & 0.492 \\
+\mt{Laplace\_skaters} & 0.9161 & [0.8343, 1.0105] & 0.9197 & $-2.56$ & $1.14\times 10^{-2}$ & 0.000 & 95.0\% & 0 & 9.228 \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Track B: Multi-Step Batch Rollouts (13 methods; Rel.\ CRPS \& MSIS vs.\ \mt{Laplace\_0.17.0})}} \\
+Method & CRPS (242v) & 95\% CI & Lockbox (88v) & MSIS (All) & DM $t$ & MCS $p$ & Cov95 (All/LB) & Faults & Med.\ Wall (s) \\
+\midrule
+\mt{CEP\_C4\_d92c2fa} & \textbf{0.5965} & [0.5338, 0.6621] & \textbf{0.5462} & \textbf{0.5845} & $-9.59$ & 1.000 & 91.8 / 93.5\% & 0 & 0.096 \\
+\textbf{\mt{ConformalAutoETS}} & \textbf{0.6483} & \textbf{[0.5811, 0.7192]} & \textbf{0.6055} & \textbf{0.7086} & \textbf{$-7.98$} & \textbf{0.108} & \textbf{93.0 / 95.2\%} & \textbf{0} & \textbf{0.278} \\
+\mt{ConformalAutoARIMA} & 0.6617 & [0.5906, 0.7360] & 0.6272 & 0.6475 & $-7.35$ & 0.108 & 89.6 / 92.1\% & 0 & \textbf{0.032} \\
+\mt{ConformalAutoForecast} & 0.6693 & [0.6044, 0.7381] & 0.6123 & 0.6266 & $-7.87$ & 0.108 & 90.9 / 93.7\% & 0 & 0.133 \\
+\mt{ConformalAutoTBATS} & 0.6719 & [0.6065, 0.7408] & 0.6036 & 0.6272 & $-7.72$ & 0.108 & 88.7 / 92.3\% & 0 & 0.040 \\
+\mt{CSP\_Ultra\_v110} & 0.6875 & [0.6231, 0.7557] & 0.6386 & 0.6721 & $-7.54$ & 0.108 & 89.6 / 92.9\% & 0 & 0.290 \\
+\mt{Laplace\_0.17.0} & 1.0000 & [1.0000, 1.0000] & 1.0000 & 1.0000 & $0.00$ & 0.000 & 95.6 / 95.8\% & 0 & 2.591 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \subsection{Key Architectural Ablations}
 \label{sec:ablations}
 
@@ -469,12 +548,13 @@ Five design decisions drove the largest empirical gains during development:
 \section{Software Design and Reproducibility}
 \label{sec:software}
 
-ConformalETS is distributed as three synchronized MIT-licensed Python packages requiring only \code{numpy>=1.22} (with optional \code{numba>=0.59} via the \code{[fast]} extra):
+ConformalETS is distributed as MIT-licensed Python packages requiring only \code{numpy>=1.22} (with optional \code{numba>=0.59} via the \code{[fast]} extra):
+{\sloppy
 \begin{itemize}
-    \item \textbf{Unified forecasting flagship:} \code{pip install "conformalforecasting[fast]"} (\url{https://pypi.org/project/conformalforecasting/}, \url{https://github.com/valeman/conformalforecasting}, docs \url{https://valeman.github.io/conformalforecasting/}, v0.2.0), bundling all 11 ConformalETS models (with Numba-compiled multi-step experts delivering 4.2$\times$ faster \code{fit} and 7.9$\times$ faster multi-step \code{forecast}) alongside \code{ConformalAutoForecast}, \code{ConformalAutoARIMA}, \code{ConformalAutoTheta}, \code{ConformalAutoMFLES}, \code{ConformalAutoTBATS}, the intermittent suite, and a drop-in \code{ConformalForecast} multi-series panel API.
-    \item \textbf{Standalone package:} \code{pip install "conformal-ets[fast]"} (\url{https://pypi.org/project/conformal-ets/}, \url{https://github.com/valeman/conformal-ets}, v0.1.1).
-    \item \textbf{General conformal library:} \url{https://github.com/valeman/pyconformal} (\code{pip install "pyconformal[fast]"}, module \code{pyconformal.ets}).
-\end{itemize}
+    \item \textbf{Unified forecasting flagship:} \code{pip install "conformalforecasting[fast]"} (\url{https://pypi.org/project/conformalforecasting/}, \url{https://github.com/valeman/conformalforecasting}, docs \url{https://valeman.github.io/conformalforecasting/}, v0.3.1), bundling all 11 ConformalETS models (with Numba-compiled multi-step experts delivering 4.2$\times$ faster \code{fit} and 7.9$\times$ faster multi-step \code{forecast}) alongside \mt{ConformalAutoForecast}, \mt{ConformalAutoARIMA}, \mt{ConformalAutoTheta}, \mt{ConformalAutoMFLES}, \mt{ConformalAutoTBATS}, the intermittent suite, and a drop-in \code{ConformalForecast} multi-series panel API.
+    \item \textbf{Standalone package:} \code{pip install "conformal-ets[fast]"} (\url{https://pypi.org/project/conformal-ets/}, \url{https://github.com/valeman/conformal-ets}, v0.1.2).
+    \item \textbf{Live benchmark portal:} \url{https://conformalbenchmark.org} (UCFB v1.1 \cite{manokhin2026ucfb}).
+\end{itemize}}
 Every class exposes both the streaming rolling-origin interface (\code{fit}, \code{predict}, \code{predict\_interval}, \code{update}, \code{run}) and non-mutating multi-step forecasting (\code{forecast(h, level=(80, 95))}), adheres to \code{scikit-learn} \code{get\_params}, \code{set\_params}, and \code{clone} conventions, survives \code{pickle} and \code{deepcopy} bit-identically, and passes continuous integration across Python 3.10--3.14 on GitHub Actions.
 
 % ======================================================================
@@ -485,7 +565,7 @@ Every class exposes both the streaming rolling-origin interface (\code{fit}, \co
 Because real time series violate i.i.d.\ exchangeability, empirical coverage on short non-stationary streams is adaptive rather than guaranteed by finite-sample split-conformal theory (as reflected by $87.6\%$ empirical vs.\ $90\%$ nominal coverage on the 208-series held-out suite, comparable to \mt{CSPAuto}'s $87.8\%$ in \cite{manokhin2026study}). Multi-step horizons $h > 1$ in \code{forecast(h)} use non-mutating recursive rollouts paired with empirical horizon-scaled conformal spread rather than direct horizon-specific state-space models; ultra-short histories ($n < 6$) fall back to differenced empirical quantiles.
 
 \paragraph{Conclusion.}
-Classical Hyndman Exponential Smoothing need not be abandoned in favor of heavy neural or gradient-boosted architectures to obtain sharp, calibrated probabilistic forecasts. By replacing Gaussian homoscedastic variance assumptions and one-shot AICc selection with local-volatility and multiplicative-error conformalization, Huber-stabilized dual-state filtering, strictly causal multi-seasonal decomposition, and zero-loss-gated dual-scale pinball Hedge aggregation, \textbf{ConformalETS} cuts WIS by 32.3\% and Point MAE by 16.0\% relative to official \code{statsforecast.AutoETS} while running 12$\times$--272$\times$ faster with NumPy as its sole dependency.
+Classical Hyndman Exponential Smoothing need not be abandoned in favor of heavy neural or gradient-boosted architectures to obtain sharp, calibrated probabilistic forecasts. By replacing Gaussian homoscedastic variance assumptions and one-shot AICc selection with local-volatility and multiplicative-error conformalization, Huber-stabilized dual-state filtering, strictly causal multi-seasonal decomposition, and zero-loss-gated dual-scale pinball Hedge aggregation, \textbf{ConformalETS} cuts WIS by 32.3\% and Point MAE by 16.0\% relative to official \code{statsforecast.AutoETS}, beats all 24 M5 organizers across 42,840 series, ranks \textbf{\#1 of 84 methods} across 2,811 streaming datasets ($0.560$ rel.\ WIS) and \textbf{\#1 of 89} on the 158-dataset zero-BOOM core ($0.630$), and enters the 90\% Model Confidence Set on both UCFB v1.1 one-step and multi-step tracks with zero failures and NumPy as its sole required dependency.
 
 \FloatBarrier
 \begin{thebibliography}{99}
@@ -574,6 +654,11 @@ S.~Makridakis, E.~Spiliotis, V.~Assimakopoulos, Z.~Chen, A.~Gaba, I.~Tsetlin, an
 V.~Manokhin, B.~Nurmatov, A.~Sreenivas, and Y.~Liang.
 \newblock A large-scale empirical study of conformal prediction for time-series forecasting (66 configurations across 50,143 series).
 \newblock \emph{Zenodo}, 2026. \href{https://doi.org/10.5281/zenodo.24715782}{doi:10.5281/zenodo.24715782}.
+
+\bibitem{manokhin2026ucfb}
+V.~Manokhin.
+\newblock UCFB v1.1: The Unified Conformal Forecasting Benchmark across one-step online and multi-step batch protocols.
+\newblock Preprint \& live leaderboard, 2026. \url{https://conformalbenchmark.org}.
 
 \bibitem{romano2019conformalized}
 Y.~Romano, E.~Patterson, and E.~J. Cand\`{e}s.
